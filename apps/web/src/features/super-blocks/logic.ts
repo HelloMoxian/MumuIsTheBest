@@ -112,11 +112,25 @@ export function createGame(settings: Settings, seed = Date.now(), enabledKinds: 
   game.next = Array.from({ length: 3 }, () => draw(game, enabledKinds));
   return game;
 }
+// Matrices are immutable. Reuse their occupied offsets in collision/landing searches.
+const matrixCells = new WeakMap<Matrix, Point[]>();
+function offsets(matrix: Matrix): Point[] {
+  let result = matrixCells.get(matrix);
+  if (!result) {
+    result = matrix.flatMap((row, y) => row.flatMap((value, x) => value ? [[x, y] as Point] : []));
+    matrixCells.set(matrix, result);
+  }
+  return result;
+}
 export function cells(piece: Piece): [number, number][] {
-  return piece.matrix.flatMap((row, y) => row.flatMap((value, x) => value ? [[x + piece.x, y + piece.y] as [number, number]] : []));
+  return offsets(piece.matrix).map(([x, y]) => [x + piece.x, y + piece.y]);
 }
 export function fits(game: Game, piece: Piece) {
-  return cells(piece).every(([x, y]) => x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT && !game.board[y][x]);
+  for (const [dx, dy] of offsets(piece.matrix)) {
+    const x = piece.x + dx; const y = piece.y + dy;
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT || game.board[y][x]) return false;
+  }
+  return true;
 }
 export function landing(game: Game): Piece {
   return landingFrom(game, game.piece);
@@ -194,7 +208,9 @@ function normalizedMatrix(matrix: Matrix): Matrix {
   occupied.forEach(([x, y]) => { result[y - minY][x - minX] = 1; });
   return result;
 }
+const matrixRotations = new WeakMap<Matrix, Matrix[]>();
 function rotations(matrix: Matrix): Matrix[] {
+  const cached = matrixRotations.get(matrix); if (cached) return cached;
   const result: Matrix[] = [];
   const seen = new Set<string>();
   let current = normalizedMatrix(matrix);
@@ -203,6 +219,7 @@ function rotations(matrix: Matrix): Matrix[] {
     if (!seen.has(signature)) { seen.add(signature); result.push(current); }
     current = normalizedMatrix(rotated(current, true));
   }
+  matrixRotations.set(matrix, result);
   return result;
 }
 function holeCount(board: Cell[][]) {

@@ -7,6 +7,15 @@
 .super-blocks-shell .tetris-board { grid-template-columns: repeat(20, 1fr); aspect-ratio: 1 / 1; }
 .super-blocks-shell .tetris-mini { width: 64px; }
 .super-blocks-shell .tetris-next .tetris-mini:first-of-type { width: 68px; }
+/* This board has two columns; Tetris' large-screen three-column/absolute
+   preview layout must not leak into it, even after visiting that game. */
+.super-blocks-shell.tetris-shell:not(.tetris-immersive) .tetris-arena .tetris-playfield-layout { container-type: normal; height: auto; grid-template-columns: minmax(0, 1fr) 180px; align-items: start; }
+.super-blocks-shell.tetris-shell:not(.tetris-immersive) .tetris-arena .tetris-board-frame { width: min(100%, 720px); align-self: start; }
+.super-blocks-shell.tetris-shell .tetris-arena:not(.is-duo) .tetris-player-info { position: static; display: flex; flex-direction: column; height: auto; min-height: 0; gap: 10px; }
+.super-blocks-shell.tetris-shell .tetris-arena:not(.is-duo) .tetris-player-info .tetris-next { position: static; display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; height: auto; min-height: 0; transform: none; }
+.super-blocks-shell .tetris-sculpture { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 20px; height: auto; min-height: 245px; padding: 24px; }
+.super-blocks-shell .tetris-specimen { position: relative; display: grid; place-items: center; }
+.super-blocks-shell .tetris-specimen .tetris-mini { width: min(100%, 80px); }
 .super-blocks-history { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
 .super-blocks-history > div { padding: 14px; border: 1px solid var(--line-glow); border-radius: 16px; background: var(--glass-500); }
 .super-blocks-history span { display: block; color: var(--ink-secondary); font-size: 16px; }
@@ -55,13 +64,15 @@
 .super-blocks-resume strong { font-size: 26px; }
 .super-blocks-shell .tetris-confirm { position: fixed; z-index: 1200; top: 50%; left: 50%; width: min(620px, calc(100% - 32px)); margin: 0; padding: 24px; transform: translate(-50%, -50%); border-color: color-mix(in srgb, var(--cyan-300) 38%, var(--line-glow)); background: color-mix(in srgb, var(--space-850) 96%, transparent); box-shadow: 0 24px 80px color-mix(in srgb, var(--space-950) 86%, transparent), 0 0 28px color-mix(in srgb, var(--cyan-300) 16%, transparent); }
 .super-blocks-shell.tetris-immersive .tetris-arena { grid-template-columns: minmax(0, 1400px); }
-.super-blocks-shell.tetris-immersive .tetris-player { grid-template-rows: 42px minmax(0, 1fr) 0 48px; }
+.super-blocks-shell.tetris-immersive .tetris-player { grid-template-rows: 42px minmax(0, 1fr) 52px; }
 .super-blocks-shell.tetris-immersive .tetris-playfield-layout { grid-template-columns: minmax(0, 1fr) clamp(260px, 23vw, 340px); align-items: stretch; }
 .super-blocks-shell.tetris-immersive .tetris-board-frame { width: min(100%, calc(100cqh - 4px)); max-height: 100%; }
 .super-blocks-shell.tetris-immersive .tetris-praise { display: none; }
 .super-blocks-shell.tetris-immersive .tetris-player-info { min-height: 0; }
+.super-blocks-shell.tetris-immersive .super-blocks-live-stats { flex: 1; }
+.super-blocks-shell.tetris-immersive .tetris-focusbar { flex-wrap: wrap; }
 @media (max-width: 740px) {
-  .super-blocks-shell .tetris-playfield-layout { grid-template-columns: minmax(0, 1fr) 112px; }
+  .super-blocks-shell.tetris-shell:not(.tetris-immersive) .tetris-arena .tetris-playfield-layout { grid-template-columns: minmax(0, 1fr) 140px; }
   .super-blocks-history { grid-template-columns: 1fr; }
   .super-blocks-shell.tetris-immersive .tetris-playfield-layout { grid-template-columns: minmax(0, 1fr) 132px; gap: 5px; }
   .super-blocks-live-stats { padding: 5px; }
@@ -72,4 +83,11 @@
   .super-blocks-bar-row strong { font-size: 11px; }
   .super-blocks-mouse-toggle { min-height: 44px; padding: 5px 8px; font-size: 14px; }
   .super-blocks-resume { min-height: 120px; }
+}
+@media (max-width: 600px) {
+  .super-blocks-shell.tetris-shell:not(.tetris-immersive) .tetris-arena .tetris-playfield-layout { grid-template-columns: minmax(0, 1fr); }
+  .super-blocks-shell.tetris-shell:not(.tetris-immersive) .tetris-arena .tetris-player-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .super-blocks-shell .tetris-player-heading { flex-wrap: wrap; }
+  .super-blocks-shell .tetris-player-heading div > span { overflow-wrap: anywhere; }
+  .super-blocks-shell .tetris-praise strong { font-size: 18px; }
 }
