@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/bomber.png",
+  "sourceWidth": 1254,
+  "sourceHeight": 1254,
+  "columns": 1,
+  "rows": 1,
+  "indexOrder": "row-major-zero-based",
+  "inset": 2,
+  "trimmed": false,
+  "backgroundRemoved": true,
+  "keyColor": "#01F902",
+  "keyColorMode": "border",
+  "items": [
+    {
+      "id": "bomber",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "bomber.png",
+      "sourceBox": [
+        2,
+        2,
+        1252,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 1250,
+      "outputHeight": 1250,
+      "opaqueCoverage": 0.369322,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

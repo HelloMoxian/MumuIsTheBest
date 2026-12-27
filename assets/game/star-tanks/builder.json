@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/builder.png",
+  "sourceWidth": 1774,
+  "sourceHeight": 887,
+  "columns": 2,
+  "rows": 1,
+  "indexOrder": "row-major-zero-based",
+  "inset": 2,
+  "trimmed": false,
+  "backgroundRemoved": true,
+  "keyColor": "#01F802",
+  "keyColorMode": "border",
+  "items": [
+    {
+      "id": "engineer",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "engineer.png",
+      "sourceBox": [
+        2,
+        2,
+        885,
+        885
+      ],
+      "trimBox": null,
+      "outputWidth": 883,
+      "outputHeight": 883,
+      "opaqueCoverage": 0.447519,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "speed",
+      "index": 1,
+      "row": 0,
+      "column": 1,
+      "filename": "speed.png",
+      "sourceBox": [
+        889,
+        2,
+        1772,
+        885
+      ],
+      "trimBox": null,
+      "outputWidth": 883,
+      "outputHeight": 883,
+      "opaqueCoverage": 0.246659,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

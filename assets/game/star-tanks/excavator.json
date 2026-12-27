@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/excavator.png",
+  "sourceWidth": 1254,
+  "sourceHeight": 1254,
+  "columns": 1,
+  "rows": 1,
+  "indexOrder": "row-major-zero-based",
+  "inset": 2,
+  "trimmed": false,
+  "backgroundRemoved": true,
+  "keyColor": "#01F903",
+  "keyColorMode": "border",
+  "items": [
+    {
+      "id": "engineer",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "engineer.png",
+      "sourceBox": [
+        2,
+        2,
+        1252,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 1250,
+      "outputHeight": 1250,
+      "opaqueCoverage": 0.422172,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

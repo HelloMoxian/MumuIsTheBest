@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/items.png",
+  "sourceWidth": 1254,
+  "sourceHeight": 1254,
+  "columns": 4,
+  "rows": 4,
+  "indexOrder": "row-major-zero-based",
+  "inset": 2,
+  "trimmed": false,
+  "backgroundRemoved": true,
+  "keyColor": "#01F902",
+  "keyColorMode": "border",
+  "items": [
+    {
+      "id": "star",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "star.png",
+      "sourceBox": [
+        2,
+        2,
+        312,
+        312
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.329095,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "gun",
+      "index": 1,
+      "row": 0,
+      "column": 1,
+      "filename": "gun.png",
+      "sourceBox": [
+        316,
+        2,
+        625,
+        312
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.31781,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "heal",
+      "index": 2,
+      "row": 0,
+      "column": 2,
+      "filename": "heal.png",
+      "sourceBox": [
+        629,
+        2,
+        938,
+        312
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.436455,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "repair",
+      "index": 3,
+      "row": 0,
+      "column": 3,
+      "filename": "repair.png",
+      "sourceBox": [
+        942,
+        2,
+        1252,
+        312
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.509594,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "boat",
+      "index": 4,
+      "row": 1,
+      "column": 0,
+      "filename": "boat.png",
+      "sourceBox": [
+        2,
+        316,
+        312,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.405314,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "guard",
+      "index": 5,
+      "row": 1,
+      "column": 1,
+      "filename": "guard.png",
+      "sourceBox": [
+        316,
+        316,
+        625,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.468648,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "freeze",
+      "index": 6,
+      "row": 1,
+      "column": 2,
+      "filename": "freeze.png",
+      "sourceBox": [
+        629,
+        316,
+        938,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.438956,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "bomb",
+      "index": 7,
+      "row": 1,
+      "column": 3,
+      "filename": "bomb.png",
+      "sourceBox": [
+        942,
+        316,
+        1252,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.432039,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "wall",
+      "index": 8,
+      "row": 2,
+      "column": 0,
+      "filename": "wall.png",
+      "sourceBox": [
+        2,
+        629,
+        312,
+        938
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.308613,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "seek",
+      "index": 9,
+      "row": 2,
+      "column": 1,
+      "filename": "seek.png",
+      "sourceBox": [
+        316,
+        629,
+        625,
+        938
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.405348,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "bolt",
+      "index": 10,
+      "row": 2,
+      "column": 2,
+      "filename": "bolt.png",
+      "sourceBox": [
+        629,
+        629,
+        938,
+        938
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.330097,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "fire",
+      "index": 11,
+      "row": 2,
+      "column": 3,
+      "filename": "fire.png",
+      "sourceBox": [
+        942,
+        629,
+        1252,
+        938
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 309,
+      "opaqueCoverage": 0.48337,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "laser",
+      "index": 12,
+      "row": 3,
+      "column": 0,
+      "filename": "laser.png",
+      "sourceBox": [
+        2,
+        942,
+        312,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.321946,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "home",
+      "index": 13,
+      "row": 3,
+      "column": 1,
+      "filename": "home.png",
+      "sourceBox": [
+        316,
+        942,
+        625,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.554599,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "tree",
+      "index": 14,
+      "row": 3,
+      "column": 2,
+      "filename": "tree.png",
+      "sourceBox": [
+        629,
+        942,
+        938,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 309,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.511713,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "steel",
+      "index": 15,
+      "row": 3,
+      "column": 3,
+      "filename": "steel.png",
+      "sourceBox": [
+        942,
+        942,
+        1252,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 310,
+      "outputHeight": 310,
+      "opaqueCoverage": 0.559261,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

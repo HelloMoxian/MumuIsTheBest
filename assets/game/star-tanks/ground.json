@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/ground.png",
+  "sourceWidth": 1254,
+  "sourceHeight": 1254,
+  "columns": 2,
+  "rows": 2,
+  "indexOrder": "row-major-zero-based",
+  "inset": 2,
+  "trimmed": false,
+  "backgroundRemoved": false,
+  "keyColor": null,
+  "keyColorMode": "none",
+  "items": [
+    {
+      "id": "dust",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "dust.png",
+      "sourceBox": [
+        2,
+        2,
+        625,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 623,
+      "outputHeight": 623,
+      "opaqueCoverage": 1.0,
+      "cornerAlphas": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "warnings": []
+    },
+    {
+      "id": "river",
+      "index": 1,
+      "row": 0,
+      "column": 1,
+      "filename": "river.png",
+      "sourceBox": [
+        629,
+        2,
+        1252,
+        625
+      ],
+      "trimBox": null,
+      "outputWidth": 623,
+      "outputHeight": 623,
+      "opaqueCoverage": 1.0,
+      "cornerAlphas": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "warnings": []
+    },
+    {
+      "id": "ice",
+      "index": 2,
+      "row": 1,
+      "column": 0,
+      "filename": "ice.png",
+      "sourceBox": [
+        2,
+        629,
+        625,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 623,
+      "outputHeight": 623,
+      "opaqueCoverage": 1.0,
+      "cornerAlphas": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "warnings": []
+    },
+    {
+      "id": "brick",
+      "index": 3,
+      "row": 1,
+      "column": 1,
+      "filename": "brick.png",
+      "sourceBox": [
+        629,
+        629,
+        1252,
+        1252
+      ],
+      "trimBox": null,
+      "outputWidth": 623,
+      "outputHeight": 623,
+      "opaqueCoverage": 1.0,
+      "cornerAlphas": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

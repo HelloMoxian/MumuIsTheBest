@@ -138,6 +138,8 @@ const BejeweledGame = lazy(async () => {
   return { default: module.BejeweledGame };
 });
 
+const StarTanks = lazy(() => import("./features/star-tanks/StarTanks"));
+
 const SeaKidGame = lazy(async () => {
   const module = await import("./features/sea-kid/SeaKidGame");
   return { default: module.SeaKidGame };
@@ -295,6 +297,7 @@ const SUBJECT_BOARDS: SubjectBoard[] = [
     id: "games",
     title: "游戏",
     games: [
+      { title: "星堡坦克", mark: "★", description: "单人或双人守卫星堡，拾取宝物，解锁十档火力", shape: "wide", href: "/games/star-tanks" },
       { title: "跳海小孩", mark: "↗", description: "穿过丛林、大海和洞穴，药水变身，挑战八种岛屿首领", shape: "wide", href: "/games/sea-kid" },
       { title: "钻石方块", mark: "◆", description: "三颗一组，横竖斜连锁消除，五套皮肤自由变换", shape: "wide", href: "/games/diamond-blocks" },
       { title: "五子棋", mark: "●", description: "黑白轮流落子，先连成五子就获胜", shape: "wide", href: "/games/gomoku" },
@@ -617,6 +620,7 @@ const HOME_GAME_CARD_IMAGES: Record<string, string> = {
 };
 
 function gameCardStyle(href?: string) {
+  if (href === "/games/star-tanks") return { "--game-card-image": "url(/images/star-tanks/card.webp)" } as React.CSSProperties;
   if (href === "/games/sea-kid") return { "--game-card-image": "url(/images/sea-kid/characters/hero-2-jump.png)" } as React.CSSProperties;
   if (href === "/games/diamond-blocks") return { "--game-card-image": "url(/images/diamond-blocks-card.svg)" } as React.CSSProperties;
   if (href === "/games/gomoku") return { "--game-card-image": "url(/images/gomoku-card.svg)" } as React.CSSProperties;
@@ -822,7 +826,7 @@ function App() {
                     );
                     const className = `game-card ${game.shape ?? ""} ${game.comingSoon ? "is-coming" : ""} ${game.href ? "is-ready" : ""}`;
                     return gameHref ? (
-                      <a className={className} href={gameHref} key={game.title} style={gameCardStyle(game.href)} data-skip-startup-greeting={game.href === "/games/workout" || game.href === "/fat-burn/index.html" || game.href === "/nature/stargazing" ? true : undefined}>{content}</a>
+                      <a className={className} href={gameHref} key={game.title} style={gameCardStyle(game.href)} data-skip-startup-greeting={game.href === "/games/star-tanks" || game.href === "/games/workout" || game.href === "/fat-burn/index.html" || game.href === "/nature/stargazing" ? true : undefined}>{content}</a>
                     ) : (
                       <article className={className} key={game.title} style={gameCardStyle(game.href)}>{content}</article>
                     );
@@ -1190,6 +1194,9 @@ function CurrentPage() {
   }
   if (window.location.pathname === "/games/sudoku") {
     return <Suspense fallback={<ChemistryLoading label="星页数独" />}><SudokuGame /></Suspense>;
+  }
+  if (window.location.pathname === "/games/star-tanks") {
+    return <Suspense fallback={<ChemistryLoading label="星堡坦克" />}><StarTanks /></Suspense>;
   }
   if (window.location.pathname === "/games/sea-kid") {
     return <Suspense fallback={<ChemistryLoading label="跳海小孩" />}><SeaKidGame /></Suspense>;

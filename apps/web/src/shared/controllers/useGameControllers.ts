@@ -3,12 +3,18 @@ import { activeBindings, autoAssignGamepads, BindingCapture, ControllerInput, Co
 import { controllerPreferences } from "./preferences";
 import { bindingLabel, rebindAction, resolveGameControls, type GameControlDefinition, type GameControls } from "./registry";
 
-type Options = { enabled: boolean; editing: boolean; onActions: (events: ControllerActionEvent[]) => void; onDisconnect: () => void };
+type Options = { playerCount?: number; enabled: boolean; editing: boolean; onActions: (events: ControllerActionEvent[]) => void; onDisconnect: () => void };
 type View = { devices: ConnectedController[]; problem: string; active: Record<string, string>; profile?: GameControls };
 type CaptureView = { player: number; action: string; ready: boolean };
 export function useGameControllers(definition: GameControlDefinition, options: Options) {
   const saved = useSyncExternalStore(controllerPreferences.subscribe, controllerPreferences.getSnapshot);
-  const profile = useMemo(() => resolveGameControls(definition, saved.preferences.games[definition.id]), [definition, saved.preferences]);
+  const profile = useMemo(() => {
+    const result = resolveGameControls(definition, saved.preferences.games[definition.id]);
+    // A game may select seats per round without writing a preferences file.
+    const count = options.playerCount;
+    if (count && Number.isInteger(count) && count > 0 && count <= definition.maxPlayers) result.playerCount = count;
+    return result;
+  }, [definition, saved.preferences, options.playerCount]);
   const [view, setView] = useState<View>({ devices: [], problem: "", active: {} });
   const [capture, setCapture] = useState<CaptureView | null>(null);
   const [notice, setNotice] = useState("");

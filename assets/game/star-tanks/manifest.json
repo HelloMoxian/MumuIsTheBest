@@ -1,0 +1,497 @@
+{
+  "schemaVersion": 1,
+  "source": "assets/game/star-tanks/fleet.png",
+  "sourceWidth": 1402,
+  "sourceHeight": 1122,
+  "columns": 5,
+  "rows": 4,
+  "indexOrder": "row-major-zero-based",
+  "inset": 1,
+  "trimmed": false,
+  "backgroundRemoved": true,
+  "keyColor": "#02F902",
+  "keyColorMode": "border",
+  "items": [
+    {
+      "id": "hero-1",
+      "index": 0,
+      "row": 0,
+      "column": 0,
+      "filename": "hero-1.png",
+      "sourceBox": [
+        1,
+        1,
+        279,
+        279
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.342568,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-2",
+      "index": 1,
+      "row": 0,
+      "column": 1,
+      "filename": "hero-2.png",
+      "sourceBox": [
+        281,
+        1,
+        560,
+        279
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.35373,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-3",
+      "index": 2,
+      "row": 0,
+      "column": 2,
+      "filename": "hero-3.png",
+      "sourceBox": [
+        562,
+        1,
+        840,
+        279
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.38396,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-4",
+      "index": 3,
+      "row": 0,
+      "column": 3,
+      "filename": "hero-4.png",
+      "sourceBox": [
+        842,
+        1,
+        1121,
+        279
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.404889,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-5",
+      "index": 4,
+      "row": 0,
+      "column": 4,
+      "filename": "hero-5.png",
+      "sourceBox": [
+        1123,
+        1,
+        1401,
+        279
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.447738,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-6",
+      "index": 5,
+      "row": 1,
+      "column": 0,
+      "filename": "hero-6.png",
+      "sourceBox": [
+        1,
+        281,
+        279,
+        560
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.439171,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-7",
+      "index": 6,
+      "row": 1,
+      "column": 1,
+      "filename": "hero-7.png",
+      "sourceBox": [
+        281,
+        281,
+        560,
+        560
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.446513,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-8",
+      "index": 7,
+      "row": 1,
+      "column": 2,
+      "filename": "hero-8.png",
+      "sourceBox": [
+        562,
+        281,
+        840,
+        560
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.513009,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-9",
+      "index": 8,
+      "row": 1,
+      "column": 3,
+      "filename": "hero-9.png",
+      "sourceBox": [
+        842,
+        281,
+        1121,
+        560
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.531301,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "hero-10",
+      "index": 9,
+      "row": 1,
+      "column": 4,
+      "filename": "hero-10.png",
+      "sourceBox": [
+        1123,
+        281,
+        1401,
+        560
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.647044,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-1",
+      "index": 10,
+      "row": 2,
+      "column": 0,
+      "filename": "enemy-1.png",
+      "sourceBox": [
+        1,
+        562,
+        279,
+        841
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.396277,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-2",
+      "index": 11,
+      "row": 2,
+      "column": 1,
+      "filename": "enemy-2.png",
+      "sourceBox": [
+        281,
+        562,
+        560,
+        841
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.396886,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-3",
+      "index": 12,
+      "row": 2,
+      "column": 2,
+      "filename": "enemy-3.png",
+      "sourceBox": [
+        562,
+        562,
+        840,
+        841
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.40837,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-4",
+      "index": 13,
+      "row": 2,
+      "column": 3,
+      "filename": "enemy-4.png",
+      "sourceBox": [
+        842,
+        562,
+        1121,
+        841
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.400676,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-5",
+      "index": 14,
+      "row": 2,
+      "column": 4,
+      "filename": "enemy-5.png",
+      "sourceBox": [
+        1123,
+        562,
+        1401,
+        841
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 279,
+      "opaqueCoverage": 0.410175,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-6",
+      "index": 15,
+      "row": 3,
+      "column": 0,
+      "filename": "enemy-6.png",
+      "sourceBox": [
+        1,
+        843,
+        279,
+        1121
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.439043,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-7",
+      "index": 16,
+      "row": 3,
+      "column": 1,
+      "filename": "enemy-7.png",
+      "sourceBox": [
+        281,
+        843,
+        560,
+        1121
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.435355,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-8",
+      "index": 17,
+      "row": 3,
+      "column": 2,
+      "filename": "enemy-8.png",
+      "sourceBox": [
+        562,
+        843,
+        840,
+        1121
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.446858,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-9",
+      "index": 18,
+      "row": 3,
+      "column": 3,
+      "filename": "enemy-9.png",
+      "sourceBox": [
+        842,
+        843,
+        1121,
+        1121
+      ],
+      "trimBox": null,
+      "outputWidth": 279,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.44095,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    },
+    {
+      "id": "enemy-10",
+      "index": 19,
+      "row": 3,
+      "column": 4,
+      "filename": "enemy-10.png",
+      "sourceBox": [
+        1123,
+        843,
+        1401,
+        1121
+      ],
+      "trimBox": null,
+      "outputWidth": 278,
+      "outputHeight": 278,
+      "opaqueCoverage": 0.462127,
+      "cornerAlphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

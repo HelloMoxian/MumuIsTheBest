@@ -1,0 +1,511 @@
+.st-game {
+  min-height: 100dvh;
+  color: var(--ink-primary);
+  font: 800 18px/1.45 var(--font-display);
+  background:
+    radial-gradient(ellipse at 10% 42%, #44369450, transparent 55%),
+    radial-gradient(ellipse at 90% 75%, #1b4d844a, transparent 50%), var(--space-950);
+  display: flex;
+  flex-direction: column;
+}
+.st-main {
+  margin: auto;
+  display: grid;
+  grid-template-columns: clamp(196px, 16vw, 254px) minmax(0, 1fr) clamp(196px, 16vw, 254px);
+  gap: clamp(10px, 1.1vw, 22px);
+  align-items: center;
+  width: min(100%, calc((100dvh - 98px) * 16 / 9 + clamp(392px, 32vw, 508px) + 5vw));
+  padding: 1.25vw;
+}
+.st-status,
+.st-team {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.st-main section,
+.st-menu,
+.st-panel {
+  border: 1px solid var(--line-glow);
+  border-radius: 24px;
+  background: var(--glass-700);
+  box-shadow: var(--small-shadow);
+  padding: clamp(12px, 1.2vw, 22px);
+}
+.st-main .st-sector {
+  background:
+    linear-gradient(0deg, var(--space-950), transparent 80%),
+    url(/images/star-tanks/card.webp) 85% center/cover;
+  display: flex;
+  align-items: end;
+  min-height: clamp(146px, 13vw, 225px);
+}
+.st-sector strong,
+.st-model strong {
+  font-size: clamp(26px, 2vw, 36px);
+  display: block;
+  line-height: 1.18;
+}
+.st-sector span {
+  color: var(--cyan-300);
+}
+.st-stats > div,
+.st-health,
+.st-rounds,
+.st-power,
+.st-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-stats > div:not(:first-child) {
+  padding-top: 15px;
+  margin-top: 15px;
+  border-top: 1px solid var(--line-glow);
+}
+.st-stats img {
+  width: clamp(30px, 2.7vw, 48px);
+}
+.st-stats b,
+.st-health b,
+.st-power b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.st-stats b {
+  font-size: clamp(20px, 1.6vw, 28px);
+}
+.st-stats > div:last-child b {
+  color: var(--warning-300);
+}
+.st-game progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 11px;
+  margin-top: 8px;
+  border: 0;
+  background: var(--space-950);
+  border-radius: 12px;
+  overflow: hidden;
+  accent-color: var(--accent, var(--green-400));
+}
+.st-game progress::-webkit-progress-bar {
+  background: var(--space-950);
+}
+.st-game progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: var(--accent, var(--green-400));
+}
+.st-p0 {
+  --accent: #fff297;
+}
+.st-p1 {
+  --accent: #ffad69;
+}
+.st-main .st-pilot {
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+    var(--glass-700);
+}
+.st-model {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.st-model strong {
+  color: var(--accent);
+}
+.st-model img {
+  width: 42%;
+  max-width: 90px;
+  filter: drop-shadow(0 6px 10px #080a2e);
+}
+.st-rounds {
+  margin-top: 16px;
+  justify-content: space-between;
+}
+.st-rounds div {
+  display: flex;
+  gap: 3px;
+}
+.st-rounds i {
+  background: var(--warning-300);
+  height: 15px;
+  width: 6px;
+  border-radius: 5px 5px 1px 1px;
+  box-shadow: inset 0 3px var(--ink-primary);
+}
+.st-power {
+  margin-top: 12px;
+  min-height: 42px;
+  padding: 4px 8px;
+  background: var(--glass-500);
+  border-radius: 12px;
+}
+.st-power img {
+  width: 32px;
+}
+.st-power b {
+  color: var(--accent);
+}
+.st-arena {
+  position: relative;
+  aspect-ratio: 16/9;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px #6073bc,
+    0 0 0 6px #373978,
+    0 0 40px #152653;
+  overflow: hidden;
+}
+.st-arena canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: 0;
+}
+.st-game button {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  color: var(--ink-primary);
+  font: inherit;
+  line-height: 1.25;
+  padding: 8px 14px;
+  background: var(--glass-500);
+  border: 1px solid var(--line-glow);
+}
+.st-game button:hover:enabled {
+  border-color: var(--cyan-300);
+  background-color: var(--violet-600);
+}
+.st-game button:active:enabled {
+  transform: translateY(2px);
+}
+.st-game button:focus-visible {
+  outline: 3px solid var(--cyan-300);
+  outline-offset: -3px;
+}
+.st-game button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.st-game button[aria-pressed="true"] {
+  border-color: var(--cyan-300);
+}
+.st-game button.st-primary {
+  background: linear-gradient(120deg, var(--violet-600), var(--pink-400));
+}
+.st-game button.st-primary:hover {
+  filter: brightness(1.13);
+}
+.st-game .game-topbar__controls {
+  gap: 10px;
+}
+.st-game .game-topbar__title {
+  padding-left: 10px;
+}
+.st-game .game-topbar {
+  margin: 0;
+  order: -1;
+}
+
+.st-body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.st-cover,
+.st-layer {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--space-950) 44%, transparent);
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  text-align: center;
+}
+.st-menu,
+.st-panel {
+  backdrop-filter: blur(16px);
+  max-width: 100%;
+  background: color-mix(in srgb, var(--space-850) 88%, transparent);
+}
+.st-menu h2,
+.st-panel h2 {
+  font-size: clamp(27px, 3vw, 46px);
+  margin: 0 0 10px;
+}
+.st-menu p {
+  margin: 8px auto;
+  color: var(--ink-secondary);
+}
+.st-choices {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 16px auto;
+}
+.st-choices button,
+.st-menu button {
+  font-size: clamp(18px, 1.65vw, 28px);
+  min-height: 58px;
+  padding: 8px 20px;
+}
+.st-layer {
+  position: fixed;
+  z-index: 11000;
+  text-align: left;
+  background: color-mix(in srgb, var(--space-950) 80%, transparent);
+}
+.st-panel {
+  width: min(760px, 96vw);
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.st-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.st-levels {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(5, 1fr);
+}
+.st-levels button {
+  padding: 4px;
+}
+.st-levels button[aria-pressed="true"] {
+  background: var(--violet-600);
+}
+.st-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+  gap: 6px;
+}
+.st-guide span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.st-guide img {
+  width: 40px;
+}
+.st-notice {
+  text-align: center;
+}
+body:has(.st-playing) {
+  overflow: hidden;
+}
+body:has(.st-playing)
+  :is(.gamepad-status, .gamepad-cursor, .site-fullscreen-floating, .global-music-launcher, .learning-coin-hud),
+.st-playing :is(.game-topbar, .st-notice) {
+  display: none;
+}
+.st-playing,
+.st-playing .st-body {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  user-select: none;
+  touch-action: none;
+  overflow: hidden;
+  background: var(--space-950);
+}
+.st-playing .st-main {
+  width: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  padding: 0;
+}
+.st-playing .st-arena {
+  width: min(100vw, 177.77777778dvh);
+  border-radius: 0;
+  box-shadow: none;
+  touch-action: none;
+}
+@media (max-width: 1130px) {
+  .st-game:not(.st-playing) .st-main {
+    grid-template-columns: 1fr;
+    max-width: 900px;
+    gap: 12px;
+    padding: 16px 12px 76px;
+  }
+  .st-status,
+  .st-team {
+    display: flex;
+    gap: 10px;
+  }
+  .st-status .st-sector {
+    min-height: 0;
+    min-width: 150px;
+  }
+  .st-status .st-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .st-stats > div:not(:first-child) {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .st-stats progress {
+    display: none;
+  }
+  .st-team .st-pilot {
+    flex: 1;
+  }
+  .st-model img {
+    max-width: 58px;
+  }
+  .st-arena {
+    grid-row: 1;
+  }
+}
+@media (max-width: 720px) {
+  .st-game:not(.st-playing) .st-arena {
+    aspect-ratio: auto;
+    min-height: 310px;
+  }
+  .st-game:not(.st-playing) canvas {
+    position: absolute;
+    object-fit: cover;
+  }
+  .st-menu {
+    padding: 12px 8px;
+  }
+  .st-menu p {
+    font-size: 18px;
+  }
+  .st-choices button {
+    padding: 6px 12px;
+  }
+  .st-status,
+  .st-team {
+    flex-wrap: wrap;
+  }
+  .st-status .st-sector {
+    width: 100%;
+    background-position: center 42%;
+  }
+  .st-team .st-pilot {
+    min-width: 210px;
+  }
+  .st-game .game-topbar__title {
+    display: none;
+  }
+  .st-status .st-stats {
+    justify-content: space-around;
+  }
+}
+
+body:has(.st-game) :is(.global-music-launcher, .site-fullscreen-floating) {
+  display: none;
+}
+.st-lineup {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  text-align: center;
+}
+.st-lineup img {
+  display: block;
+  margin: auto;
+  width: 100%;
+  max-width: 54px;
+}
+@media (max-width: 520px) {
+  .st-lineup {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+.st-game.st-start .st-main {
+  width: 100%;
+  max-width: none;
+  display: block;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  position: relative;
+}
+.st-start .st-arena {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  box-shadow: none;
+  border-radius: 0;
+}
+.st-start .st-cover {
+  background:
+    linear-gradient(90deg, var(--space-950), transparent 74%),
+    url(/images/star-tanks/cover.webp) 70% center/cover;
+  place-items: center start;
+  padding: 5vw;
+  text-align: left;
+}
+.st-start .st-menu {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+}
+.st-start .st-menu h2 {
+  font-size: clamp(42px, 5.5vw, 84px);
+  letter-spacing: 0.04em;
+}
+.st-start .st-menu p:first-of-type {
+  color: var(--cyan-300);
+  font-size: clamp(18px, 1.55vw, 26px);
+}
+.st-start .st-choices {
+  justify-content: flex-start;
+  margin: clamp(16px, 4vh, 42px) auto;
+}
+.st-start .st-choices button {
+  padding: 12px clamp(16px, 2.3vw, 40px);
+  border-radius: 18px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .st-start .st-cover {
+    background:
+      linear-gradient(0deg, var(--space-950) 25%, transparent 80%),
+      url(/images/star-tanks/cover.webp) 100% top/auto 60% no-repeat;
+    place-items: end center;
+    text-align: center;
+    padding: 16px 8px 9vh;
+  }
+  .st-start .st-choices {
+    justify-content: center;
+  }
+}
+
+.st-clear {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  pointer-events: none;
+  font-size: clamp(24px, 3.5vw, 72px);
+  text-shadow: 0 3px 6px var(--space-950);
+  background: linear-gradient(
+    transparent 38%,
+    color-mix(in srgb, var(--space-950) 86%, transparent) 48% 52%,
+    transparent 62%
+  );
+}
+.st-clear b {
+  color: var(--cyan-300);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4em;
+}
