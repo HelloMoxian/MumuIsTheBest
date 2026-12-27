@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameTopBar } from "../../shared/GameTopBar";
 import { ControllerSetup } from "../../shared/controllers/ControllerSetup";
 import { sameDevice } from "../../shared/controllers/input";
@@ -27,11 +27,11 @@ function mouseBaseline(clientX: number, bounds: Pick<DOMRect, "left" | "right" |
   return Math.min(WIDTH - 2, Math.max(0, pointedColumn - 1));
 }
 
-function MiniPiece({ kind, matrix = SHAPE_BY_ID.get(kind)!.matrix }: { kind: string; matrix?: Matrix }) {
+const MiniPiece = memo(function MiniPiece({ kind, matrix = SHAPE_BY_ID.get(kind)!.matrix }: { kind: string; matrix?: Matrix }) {
   return <span className="tetris-mini" aria-label={`${SHAPE_BY_ID.get(kind)!.size} 格积木`} style={{ gridTemplateColumns: `repeat(${matrix.length}, 1fr)` }}>
     {matrix.flatMap((row, y) => row.map((value, x) => <span key={`${x}-${y}`} className={value ? `tetris-crystal ${colorClass(kind)}` : ""} />))}
   </span>;
-}
+});
 
 function ShapeStats({ appearances }: { appearances: Record<string, number> }) {
   return <div className="super-blocks-shape-grid">
@@ -57,12 +57,21 @@ function ShapeBars({ appearances, enabledKinds, toggleKind }: { appearances: Rec
   </div>;
 }
 
+// Most cells do not change when the active piece moves. Keep their DOM/styles untouched.
+const BoardCell = memo(function BoardCell({ kind, moving, ghost, breaking, fracture, shift, playing }: {
+  kind: string | null; moving: boolean; ghost: boolean; breaking: boolean; fracture: number; shift: number | null; playing: boolean;
+}) {
+  const style: CSSProperties = { animationPlayState: playing ? "running" : "paused", ...(breaking ? { opacity: 1 - fracture, transform: `translateX(${fracture * 34}%) scale(${1 - fracture * .28})`, "--fracture-progress": fracture } as CSSProperties : shift !== null ? { transform: `translateY(calc(${shift * 100}% + ${shift}px))` } : {}) };
+  return <span style={style} className={`tetris-cell ${kind ? `tetris-crystal ${colorClass(kind)}` : ""} ${moving ? "is-moving" : ""} ${ghost ? "is-ghost" : ""} ${breaking ? "is-fracturing" : ""} ${fracture > 0 ? "is-broken" : ""}`} />;
+});
+
 function Board({ game, phase, immersive, move, press, release, connected, controls, enabledKinds, toggleKind, mouseMode, aimMouse, resume }: {
   game: Game; phase: Phase; immersive: boolean; connected: boolean; controls: ReturnType<typeof useGameControllers>["profile"]["players"][number];
   enabledKinds: ReadonlySet<string>; toggleKind: (kind: string) => void; mouseMode: boolean; aimMouse: (baselineLeft: number) => void;
   move: (action: Action) => void; press: (id: string, action: Action) => void; release: (id: string) => void; resume: () => void;
 }) {
   const boardRef = useRef<HTMLDivElement>(null); const aimMouseRef = useRef(aimMouse); aimMouseRef.current = aimMouse;
+  const mouseFrame = useRef(0);
   const active = new Set(cells(game.piece).map(([x, y]) => y * WIDTH + x));
   const ghost = new Set(cells(landing(game)).map(([x, y]) => y * WIDTH + x));
   const clearing = game.clearing;
@@ -70,15 +79,21 @@ function Board({ game, phase, immersive, move, press, release, connected, contro
   const speed = speedFor(game.settings, game.lines);
   useEffect(() => {
     if (!mouseMode || phase !== "playing") return;
+    let pointer: { x: number; y: number } | undefined;
     const pointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
-      const bounds = boardRef.current?.getBoundingClientRect(); if (!bounds) return;
-      const cell = bounds.width / WIDTH;
-      if (event.clientX < bounds.left - cell * 2 || event.clientX > bounds.right + cell * 2 || event.clientY < bounds.top - cell * 2 || event.clientY > bounds.bottom + cell * 2) return;
-      aimMouseRef.current(mouseBaseline(event.clientX, bounds));
+      pointer = { x: event.clientX, y: event.clientY };
+      if (mouseFrame.current) return;
+      mouseFrame.current = requestAnimationFrame(() => {
+        mouseFrame.current = 0;
+        const bounds = boardRef.current?.getBoundingClientRect(); if (!bounds || !pointer) return;
+        const cell = bounds.width / WIDTH;
+        if (pointer.x < bounds.left - cell * 2 || pointer.x > bounds.right + cell * 2 || pointer.y < bounds.top - cell * 2 || pointer.y > bounds.bottom + cell * 2) return;
+        aimMouseRef.current(mouseBaseline(pointer.x, bounds));
+      });
     };
     window.addEventListener("pointermove", pointerMove);
-    return () => window.removeEventListener("pointermove", pointerMove);
+    return () => { window.removeEventListener("pointermove", pointerMove); cancelAnimationFrame(mouseFrame.current); mouseFrame.current = 0; };
   }, [mouseMode, phase]);
   return <section className="tetris-player player-1" aria-label="超级积木棋盘">
     <header className="tetris-player-heading"><span className="tetris-player-number">01</span><div><h2>单人探索</h2><span>{controls.mode === "gamepad" ? connected ? "✓ 手柄 + 键盘" : "手柄待连接 · 键盘可用" : "键盘与屏幕按钮"}</span></div><div className="tetris-score"><span>得分</span><strong>{game.score.toLocaleString()}</strong></div></header>
@@ -87,6 +102,7 @@ function Board({ game, phase, immersive, move, press, release, connected, contro
         <div ref={boardRef} className={`tetris-board ${mouseMode ? "is-mouse-mode" : ""}`} role="img" aria-label={`20 列棋盘，已消除 ${game.lines} 行，本轮出现 ${game.cellsSpawned} 个小格`} onPointerDown={event => {
           if (!mouseMode || event.pointerType !== "mouse" || event.button !== 0 || phase !== "playing") return;
           event.preventDefault();
+          cancelAnimationFrame(mouseFrame.current); mouseFrame.current = 0;
           const bounds = event.currentTarget.getBoundingClientRect();
           aimMouse(mouseBaseline(event.clientX, bounds));
           move("drop");
@@ -96,8 +112,7 @@ function Board({ game, phase, immersive, move, press, release, connected, contro
             const breaking = clearing?.rows.includes(y) ?? false; const elapsed = clearing?.elapsed ?? 0;
             const fracture = breaking ? Math.min(1, Math.max(0, (elapsed - x * 11) / 150)) : 0;
             const shift = clearing && !breaking ? clearing.rows.filter(rowIndex => rowIndex > y).length * Math.min(1, Math.max(0, (elapsed - 150) / 240)) : 0;
-            const style: CSSProperties = { animationPlayState: phase === "playing" ? "running" : "paused", ...(breaking ? { opacity: 1 - fracture, transform: `translateX(${fracture * 34}%) scale(${1 - fracture * .28})`, "--fracture-progress": fracture } as CSSProperties : clearing ? { transform: `translateY(calc(${shift * 100}% + ${shift}px))` } : {}) };
-            return <span key={id} style={style} className={`tetris-cell ${kind ? `tetris-crystal ${colorClass(kind)}` : ""} ${moving ? "is-moving" : ""} ${!clearing && !kind && !game.ended && ghost.has(id) ? "is-ghost" : ""} ${breaking ? "is-fracturing" : ""} ${fracture > 0 ? "is-broken" : ""}`} />;
+            return <BoardCell key={id} kind={kind} moving={moving} ghost={!clearing && !kind && !game.ended && ghost.has(id)} breaking={breaking} fracture={fracture} shift={clearing ? shift : null} playing={phase === "playing"} />;
           }))}
         </div>
         {covered && <div className="tetris-board-cover">{game.ended ? <><span aria-hidden="true">✧</span><h3>拼得很精彩</h3><p>消除 {game.lines} 行 · {game.score} 分</p></> : <button type="button" className="super-blocks-resume" onClick={resume}><span aria-hidden="true">▶</span><strong>继续游戏</strong></button>}</div>}
@@ -130,8 +145,8 @@ export function SuperBlocksGame() {
   const [history, setHistory] = useState<SuperBlocksHistory>(emptyHistory); const [, redraw] = useState(0);
   const [enabledKinds, setEnabledKinds] = useState<Set<string>>(() => new Set(SHAPES.map(shape => shape.id))); const [mouseMode, setMouseMode] = useState(false);
   const model = useRef<{ game: Game | null; phase: Phase; held: TetrisHeldInput }>({ game: null, phase: "ready", held: new TetrisHeldInput(KEY_BINDINGS) });
-  const audio = useRef<TetrisAudio | null>(null); const committed = useRef({ lines: 0, appearances: {} as Record<string, number> }); const lastSave = useRef(0);
-  const enabledKindsRef = useRef<Set<string>>(new Set(SHAPES.map(shape => shape.id))); const preferences = useRef<SuperBlocksPreferences>(defaultPreferences()); const lastMouseAim = useRef({ pieceId: -1, baseline: -1 }); const restartWasPlaying = useRef(false);
+  const audio = useRef<TetrisAudio | null>(null); const committed = useRef({ lines: 0, pieceId: -1, appearances: {} as Record<string, number> }); const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null); const savedPiece = useRef(-1);
+  const enabledKindsRef = useRef<Set<string>>(new Set(SHAPES.map(shape => shape.id))); const preferences = useRef<SuperBlocksPreferences>(defaultPreferences()); const lastMouseAim = useRef<{ piece: Game["piece"] | null; baseline: number }>({ piece: null, baseline: -1 }); const restartWasPlaying = useRef(false);
   const controllers = useGameControllers(SUPER_BLOCKS_CONTROLS, {
     enabled: (phase === "playing" || phase === "paused") && !confirmReset && !confirmRestart && !showControls, editing: phase === "ready" || showControls,
     onActions: events => {
@@ -144,14 +159,21 @@ export function SuperBlocksGame() {
   const valid = [initialSpeed, increment].every(value => /^\d{1,3}$/.test(value) && Number(value) <= 100);
 
   function persist(force = false, override = model.current.phase) {
-    if (!model.current.game || override === "ready") return; const now = Date.now(); if (!force && now - lastSave.current < 90) return; lastSave.current = now;
-    try { saveSession(localStorage, override as StoredPhase, model.current.game); } catch { setNotice("本局可以继续，但浏览器暂时无法保存进度。"); }
+    const game = model.current.game; if (!game || override === "ready") return;
+    // Save settled pieces immediately; coalesce movement without blocking pointer events.
+    if (!force && savedPiece.current === game.pieceId) {
+      if (saveTimer.current === null) saveTimer.current = setTimeout(() => { saveTimer.current = null; callbacks.current.persist(true); }, 250);
+      return;
+    }
+    if (saveTimer.current !== null) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    try { saveSession(localStorage, override as StoredPhase, game); savedPiece.current = game.pieceId; } catch { setNotice("本局可以继续，但浏览器暂时无法保存进度。"); }
   }
   function syncHistory() {
     const game = model.current.game; if (!game) return;
+    if (game.lines === committed.current.lines && game.pieceId === committed.current.pieceId) return;
     const lineDelta = Math.max(0, game.lines - committed.current.lines); const next = { ...history, appearances: { ...history.appearances }, totalLines: history.totalLines + lineDelta, totalCells: history.totalCells };
     for (const shape of SHAPES) { const delta = Math.max(0, (game.appearances[shape.id] ?? 0) - (committed.current.appearances[shape.id] ?? 0)); if (delta) { next.appearances[shape.id] = (next.appearances[shape.id] ?? 0) + delta; next.totalCells += delta * shape.size; } }
-    committed.current = { lines: game.lines, appearances: { ...game.appearances } };
+    committed.current = { lines: game.lines, pieceId: game.pieceId, appearances: { ...game.appearances } };
     if (!lineDelta && next.totalCells === history.totalCells) return;
     try { saveHistory(localStorage, next); setHistory(next); } catch { setNotice("本局会继续，但历史累计暂时无法保存。"); }
   }
@@ -171,26 +193,28 @@ export function SuperBlocksGame() {
     if (next.has(kind)) { if (next.size === 1) return; next.delete(kind); } else next.add(kind);
     enabledKindsRef.current = next; setEnabledKinds(next); persistPreferences(next, mouseMode);
   }
-  function toggleMouseMode() { const next = !mouseMode; setMouseMode(next); persistPreferences(enabledKindsRef.current, next); lastMouseAim.current = { pieceId: -1, baseline: -1 }; }
+  function toggleMouseMode() { const next = !mouseMode; setMouseMode(next); persistPreferences(enabledKindsRef.current, next); lastMouseAim.current = { piece: null, baseline: -1 }; }
   function aimMouse(baseline: number) {
     const game = model.current.game; if (!game || model.current.phase !== "playing" || game.clearing || game.fastDrop) return;
-    if (lastMouseAim.current.pieceId === game.pieceId && lastMouseAim.current.baseline === baseline) return;
-    lastMouseAim.current = { pieceId: game.pieceId, baseline };
-    const target = bestMousePlacement(game, baseline); if (!target) return;
+    if (lastMouseAim.current.piece === game.piece && lastMouseAim.current.baseline === baseline) return;
+    const target = bestMousePlacement(game, baseline);
+    lastMouseAim.current = { piece: target ?? game.piece, baseline };
+    if (!target) return;
+    if (target.x === game.piece.x && target.matrix === game.piece.matrix) { lastMouseAim.current.piece = game.piece; return; }
     game.piece = target; persist(); redraw(value => value + 1);
   }
   function start() {
-    if (!valid) return; const settings: Settings = { initialSpeed: Number(initialSpeed), speedIncrement: Number(increment) }; model.current.game = createGame(settings, Date.now(), enabledKindsRef.current); committed.current = { lines: 0, appearances: {} }; setConfirmReset(false); setConfirmRestart(false); setShowControls(false); lastMouseAim.current = { pieceId: -1, baseline: -1 }; audio.current?.restart(); audio.current?.configure(audioOptions); changePhase("playing"); syncHistory(); persist(true, "playing"); setNotice("✓ 本局进度和累计统计会保存在此浏览器");
+    if (!valid) return; const settings: Settings = { initialSpeed: Number(initialSpeed), speedIncrement: Number(increment) }; model.current.game = createGame(settings, Date.now(), enabledKindsRef.current); committed.current = { lines: 0, pieceId: -1, appearances: {} }; setConfirmReset(false); setConfirmRestart(false); setShowControls(false); lastMouseAim.current = { piece: null, baseline: -1 }; audio.current?.restart(); audio.current?.configure(audioOptions); changePhase("playing"); syncHistory(); persist(true, "playing"); setNotice("✓ 本局进度和累计统计会保存在此浏览器");
   }
   function requestRestart() { restartWasPlaying.current = model.current.phase === "playing"; if (restartWasPlaying.current) changePhase("paused"); setConfirmReset(false); setConfirmRestart(true); }
-  async function reset() { if (fullscreen.focused) await fullscreen.leave(); changePhase("ready"); model.current.game = null; setConfirmReset(false); setShowControls(false); try { clearSession(localStorage); setNotice(""); } catch { setNotice("浏览器暂时无法清除旧进度，新局仍可继续。"); } }
+  async function reset() { if (fullscreen.focused) await fullscreen.leave(); if (saveTimer.current !== null) { clearTimeout(saveTimer.current); saveTimer.current = null; } changePhase("ready"); model.current.game = null; setConfirmReset(false); setShowControls(false); try { clearSession(localStorage); setNotice(""); } catch { setNotice("浏览器暂时无法清除旧进度，新局仍可继续。"); } }
 
   useEffect(() => {
     try { const savedPreferences = loadPreferences(localStorage); preferences.current = savedPreferences; const kinds = new Set(savedPreferences.enabledKinds); enabledKindsRef.current = kinds; setEnabledKinds(kinds); setMouseMode(savedPreferences.mouseMode); } catch { setNotice("积木选择暂时无法读取，已允许全部积木。"); }
     try { setHistory(loadHistory(localStorage)); } catch { setNotice("历史累计暂时无法读取，新局仍可开始。"); }
-    try { const saved = loadSession(localStorage); if (saved) { model.current.game = saved.game; committed.current = { lines: saved.game.lines, appearances: { ...saved.game.appearances } }; const restored: Phase = saved.phase === "finished" ? "finished" : "paused"; model.current.phase = restored; setPhase(restored); setInitialSpeed(String(saved.game.settings.initialSpeed)); setIncrement(String(saved.game.settings.speedIncrement)); setNotice(saved.phase === "finished" ? "✓ 已恢复上次完成的棋盘" : "✓ 已恢复上次进度，点击继续即可接着玩"); redraw(value => value + 1); } } catch { setNotice("上次进度无法读取；新开一局后会重新保存。"); }
+    try { const saved = loadSession(localStorage); if (saved) { model.current.game = saved.game; committed.current = { lines: saved.game.lines, pieceId: saved.game.pieceId, appearances: { ...saved.game.appearances } }; const restored: Phase = saved.phase === "finished" ? "finished" : "paused"; model.current.phase = restored; setPhase(restored); setInitialSpeed(String(saved.game.settings.initialSpeed)); setIncrement(String(saved.game.settings.speedIncrement)); setNotice(saved.phase === "finished" ? "✓ 已恢复上次完成的棋盘" : "✓ 已恢复上次进度，点击继续即可接着玩"); redraw(value => value + 1); } } catch { setNotice("上次进度无法读取；新开一局后会重新保存。"); }
   }, []);
-  const callbacks = useRef({ refresh, changePhase, focused: fullscreen.focused, leave: fullscreen.leave, blocked: confirmReset || confirmRestart || showControls }); callbacks.current = { refresh, changePhase, focused: fullscreen.focused, leave: fullscreen.leave, blocked: confirmReset || confirmRestart || showControls };
+  const callbacks = useRef({ refresh, persist, changePhase, focused: fullscreen.focused, leave: fullscreen.leave, blocked: confirmReset || confirmRestart || showControls }); callbacks.current = { refresh, persist, changePhase, focused: fullscreen.focused, leave: fullscreen.leave, blocked: confirmReset || confirmRestart || showControls };
   useEffect(() => {
     try { audio.current = new TetrisAudio(undefined, () => setAudioUnavailable(true)); } catch { setAudioUnavailable(true); }
     let frame = 0; let previous = performance.now(); const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -204,8 +228,10 @@ export function SuperBlocksGame() {
     };
     const keyup = (event: KeyboardEvent) => model.current.held.release(event.code);
     const animate = (now: number) => { const delta = now - previous; previous = now; const game = model.current.game; let changed = false; if (game && model.current.phase === "playing") { for (const [, action, pieceId] of model.current.held.repeat(now, [game.pieceId])) { if (action === "down" && pieceId !== game.pieceId) continue; changed = actWithKinds(game, action, enabledKindsRef.current) || changed; } changed = tick(game, delta, motion.matches, enabledKindsRef.current) || changed; if (changed) callbacks.current.refresh(); } frame = requestAnimationFrame(animate); };
-    frame = requestAnimationFrame(animate); window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", pause); model.current.held.clear(); audio.current?.dispose(); };
+    const visibility = () => { if (document.hidden) pause(); };
+    const flush = () => { if (saveTimer.current !== null) callbacks.current.persist(true); };
+    frame = requestAnimationFrame(animate); window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", pause); window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", visibility);
+    return () => { cancelAnimationFrame(frame); flush(); window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", pause); window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", visibility); model.current.held.clear(); audio.current?.dispose(); };
   }, []);
 
   const audioControls = <>{(["music", "effects"] as const).map(kind => <button key={kind} type="button" className="tetris-button" aria-pressed={audioOptions[kind]} onClick={() => { const next = { ...audioOptions, [kind]: !audioOptions[kind] }; setAudioOptions(next); audio.current?.configure(next); }}>{kind === "music" ? "音乐" : "音效"}：{audioOptions[kind] ? "开 ✓" : "关"}</button>)}</>;
