@@ -69,6 +69,26 @@ export class SeaKidRenderer {
       for(let i=caveStart;i<caveStart+7;i++) { const x=i*310-camera*.28;ctx.globalAlpha=.22;this.sprite(ctx,'relief',x+110,365,155,155);ctx.globalAlpha=1;this.sprite(ctx,'torch',x+250,245,30,55); }
     }
     ctx.save();ctx.translate(-camera,0);
+    if (scene !== 1) {
+      // Shade the open shaft below the lower bank, leaving the landing edge visible.
+      for (const bank of level.platforms.slice(1)) {
+        const before = level.platforms[bank.id - 1], left = before.x + before.w;
+        if (bank.x - left < PHYSICS.width || left > camera + width || bank.x < camera) continue;
+        const top = Math.max(before.y + before.amplitude, bank.y + bank.amplitude);
+        const shaft = ctx.createLinearGradient(0, top, 0, height);
+        shaft.addColorStop(0, 'rgba(14,13,43,0)');
+        shaft.addColorStop(1, '#0e0d2b');
+        ctx.fillStyle = shaft;
+        ctx.fillRect(left, top, bank.x - left, height - top);
+        const x = (left + bank.x) / 2;
+        ctx.save();
+        ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffd166';
+        for (const y of [height - 60, height - 46]) {
+          ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x, y + 8); ctx.lineTo(x + 10, y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     for(const ground of level.platforms) {
       if(ground.x+ground.w<camera-60 || ground.x>camera+width+60)continue;
       const y=platformY(ground,g.time,g.fallen);
@@ -150,7 +170,10 @@ export class SeaKidRenderer {
       const y=score.y-(reduced?0:46*(1-(1-score.age/1.05)**2)),label=`+${score.amount}`;
       ctx.strokeStyle='#322749';ctx.strokeText(label,score.x,y);ctx.fillStyle='#fff1a1';ctx.fillText(label,score.x,y);ctx.restore();
     }
-    if(scene!==2){ctx.fillStyle='#fff7cc';ctx.fillRect(level.length-50,300,5,150);ctx.fillStyle='#ffb75b';ctx.beginPath();ctx.moveTo(level.length-45,300);ctx.lineTo(level.length+5,319);ctx.lineTo(level.length-45,338);ctx.fill();}
+    if(scene!==2){
+      const top = level.platforms.at(-1)!.y - 150;
+      ctx.fillStyle='#fff7cc';ctx.fillRect(level.length-50,top,5,150);ctx.fillStyle='#ffb75b';ctx.beginPath();ctx.moveTo(level.length-45,top);ctx.lineTo(level.length+5,top+19);ctx.lineTo(level.length-45,top+38);ctx.fill();
+    }
     ctx.restore();
     if(scene===1){this.tile(ctx,'water',0,592,width,48,180);}
     if(g.phase==='dead'){ctx.fillStyle='rgba(245,245,255,.22)';ctx.fillRect(0,0,width,height);}

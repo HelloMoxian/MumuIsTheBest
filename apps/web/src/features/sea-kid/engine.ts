@@ -1,9 +1,9 @@
 import { generateLevel, platformY } from './generator';
-import { PHYSICS, BOSS_SPRITES, blankPlayer, clamp, type Game, type Input, type Platform, type Shot } from './model';
+import { PHYSICS, MAX_LIVES, MAX_FRUIT, FRUIT_LOSS, BOSS_SPRITES, blankPlayer, clamp, type Game, type Input, type Platform, type Player, type Shot } from './model';
 import { advanceEffects, effectsFor, resetEffects, rockId, showDefeat, showScore } from './effects';
 
 export function newGame(seed: number, id: string, now = new Date().toISOString()): Game {
-  const game: Game = { schemaVersion: 1, id, createdAt: now, updatedAt: now, revision: 0, level: generateLevel(1, 0, seed), player: blankPlayer(), time: 0, score: 0, completedDistance: 0, farthest: 0, deaths: 0, claimed: [], collected: [], shots: [], fallen: {}, boss: { kind: 0, hp: 12, maxHp: 12, x: 0, y: 0, hitAt: -1, shotAt: -1, active: false }, phase: 'playing', phaseTime: 0, stageScore: 0 };
+  const game: Game = { schemaVersion: 2, lives: MAX_LIVES, id, createdAt: now, updatedAt: now, revision: 0, level: generateLevel(1, 0, seed), player: blankPlayer(), time: 0, score: 0, completedDistance: 0, farthest: 0, deaths: 0, claimed: [], collected: [], shots: [], fallen: {}, boss: { kind: 0, hp: 12, maxHp: 12, x: 0, y: 0, hitAt: -1, shotAt: -1, active: false }, phase: 'playing', phaseTime: 0, stageScore: 0 };
   resetStage(game, false); return game;
 }
 export function resetStage(g: Game, clearEquipment: boolean) {
@@ -11,7 +11,7 @@ export function resetStage(g: Game, clearEquipment: boolean) {
   const old = g.player;
   g.player = blankPlayer(); g.player.y = g.level.platforms[0].y - PHYSICS.height;
   g.player.safeY = g.player.y;
-  if (!clearEquipment) Object.assign(g.player, { weapon: old.weapon, tier: old.tier, scooter: old.scooter, ring: old.ring });
+  if (!clearEquipment) Object.assign(g.player, { hp: old.hp, fruit: old.fruit, weapon: old.weapon, tier: old.tier, scooter: old.scooter, ring: old.ring });
   g.time = 0; g.phase = 'playing'; g.phaseTime = 0; g.collected = []; g.shots = []; g.fallen = {};
   for (const e of g.level.enemies) { e.hp = 1; e.shotAt = -e.phase; }
   for (const t of g.level.traps) t.fired = -99;
@@ -20,6 +20,7 @@ export function resetStage(g: Game, clearEquipment: boolean) {
   g.boss = { kind: (g.level.world - 1) % 8, hp, maxHp: hp, x: g.level.length - 145, y: last.y - 100, hitAt: -1, shotAt: -1, active: false };
 }
 export function reroute(g: Game, seed: number) {
+  if (g.phase !== 'playing') return;
   g.level = generateLevel(g.level.world, g.level.scene, seed); g.claimed = []; resetStage(g, false);
 }
 export function nextStage(g: Game) {
@@ -34,14 +35,32 @@ export function earn(g: Game, id: string, score: number) {
   g.claimed.push(id); g.score += score;
   return true;
 }
-export function hurt(g: Game, from: number, push = false) {
+function loseLife(g: Game) {
+  g.player.hp = 0;
+  g.deaths++;
+  g.lives--;
+  g.phase = g.lives ? 'dead' : 'gameOver';
+  g.phaseTime = g.lives ? .8 : 0;
+  g.shots = [];
+}
+export function hurt(g: Game, from: number) {
   const p = g.player;
-  if (p.invulnerable > 0) return;
-  // Equipment has a lower bound, not permanent immunity: contact still knocks back.
-  if (p.scooter) p.scooter = false;
-  else if (p.tier > 0) p.tier = (p.tier - 1) as 0 | 1;
+  if (g.phase !== 'playing' || p.invulnerable > 0) return;
+  p.hp--;
+  p.fruit = Math.max(0, p.fruit - FRUIT_LOSS);
+  p.scooter = false;
+  if (p.tier > 0) p.tier = (p.tier - 1) as 0 | 1;
+  // Keep a basic attack available inside the locked boss arena.
+  if (p.weapon === 'firewheel') p.weapon = 'hammer';
   p.hurt = .26; p.invulnerable = 1.15; p.vx = (p.x < from ? -1 : 1) * 240; p.vy = -200; p.grounded = null;
-  void push;
+  if (p.hp === 0) loseLife(g);
+}
+export function travelSpeed(p: Player, run: boolean) {
+  const base = run ? PHYSICS.run : PHYSICS.walk;
+  return Math.min(PHYSICS.maxSpeed, base + p.fruit * 6 + (p.tier === 2 ? 40 : 0) + (p.scooter ? 40 : 0));
+}
+export function jumpSpeed(p: Player) {
+  return PHYSICS.jump + p.fruit * 10 + (p.tier > 0 ? 100 : 0);
 }
 function addShot(g: Game, shot: Omit<Shot, 'hit'>) {
   // Persistent stones must never use the slots needed to attack and destroy them.
@@ -83,7 +102,7 @@ function arenaBoss(g: Game, dt: number) {
 }
 /** Fixed 120Hz simulation. Coordinates are continuous; tiles never decide collisions. */
 export function tick(g: Game, input: Input, dt: number) {
-  if (!Number.isFinite(dt) || dt <= 0 || dt > .05) return;
+  if (g.phase === 'gameOver' || !Number.isFinite(dt) || dt <= 0 || dt > .05) return;
   advanceEffects(g, dt);
   if (g.phase !== 'playing') {
     g.phaseTime -= dt;
@@ -103,15 +122,14 @@ export function tick(g: Game, input: Input, dt: number) {
   else p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
   p.jumpHeld = input.jump;
   const direction = Number(input.right) - Number(input.left);
-  const speed = input.run ? PHYSICS.run : PHYSICS.walk;
-  const target = direction * Math.min(PHYSICS.maxSpeed, speed + (p.tier === 2 ? 80 : 0) + (p.scooter ? 60 : 0));
+  const target = direction * travelSpeed(p, input.run);
   if (p.hurt === 0) {
     const ice = p.grounded !== null && g.level.platforms[p.grounded].kind === 'ice';
     const acceleration = !direction && ice ? 480 : PHYSICS.acceleration;
     p.vx += clamp(target - p.vx, -acceleration * dt, acceleration * dt);
     if (direction) p.facing = direction;
   }
-  if (p.jumpBuffer > 0 && p.coyote > 0 && p.hurt === 0) { p.vy = -(PHYSICS.jump + (p.tier > 0 ? 100 : 0)); p.grounded = null; p.coyote = 0; p.jumpBuffer = 0; }
+  if (p.jumpBuffer > 0 && p.coyote > 0 && p.hurt === 0) { p.vy = -jumpSpeed(p); p.grounded = null; p.coyote = 0; p.jumpBuffer = 0; }
   if (input.attack && p.attack === 0 && p.weapon !== 'none') {
     p.attack = p.weapon === 'hammer' ? .27 : .20;
     addShot(g, { x: p.x + 14 + p.facing * 28, y: p.y + 17, vx: p.facing * (p.weapon === 'hammer' ? 550 : 660), vy: p.weapon === 'hammer' ? -230 : 0, kind: p.weapon, friendly: true, life: 1.7 });
@@ -149,7 +167,7 @@ export function tick(g: Game, input: Input, dt: number) {
   if (p.grounded !== null && !p.scooter) effectsFor(g).stride += Math.abs(p.x - oldX);
   if (p.y > 640) {
     if (p.ring && g.level.scene === 1) { p.ring = false; p.x = p.safeX; p.y = p.safeY - 25; p.vx = 0; p.vy = -180; p.invulnerable = 2; p.rescue = .8; g.shots = []; }
-    else { g.deaths++; g.phase = 'dead'; g.phaseTime = .65; }
+    else loseLife(g);
     return;
   }
   for (const pickup of g.level.pickups) {
@@ -160,7 +178,8 @@ export function tick(g: Game, input: Input, dt: number) {
       const fruit = ['apple', 'banana', 'grapes'].includes(pickup.kind), points = fruit ? 50 : 100;
       g.collected.push(pickup.id);
       if (earn(g, pickup.id, points)) showScore(g, pickup.x, y - 16, points);
-      if (!fruit) effectsFor(g).boost = 1;
+      if (fruit) p.fruit = Math.min(MAX_FRUIT, p.fruit + 1);
+      else effectsFor(g).boost = 1;
       if (pickup.kind === 'hammer' || pickup.kind === 'firewheel') p.weapon = pickup.kind;
       if (pickup.kind === 'potion') { p.tier = Math.min(2, p.tier + 1) as 1 | 2; if (p.weapon === 'none') p.weapon = 'hammer'; }
       if (pickup.kind === 'scooter') p.scooter = true;
@@ -175,6 +194,7 @@ export function tick(g: Game, input: Input, dt: number) {
       e.shotAt = g.time; enemyShot(g, pos.x, pos.y - 25, e.kind === 'octopus' ? 'ink-shot' : 'water-shot', 130 + Math.min(130, g.level.world * 5));
     }
     if (Math.abs(pos.x - (p.x + 14)) < 30 && Math.abs(pos.y - 23 - (p.y + 24)) < 38) hurt(g, pos.x);
+    if (!p.hp) return;
   }
   for (const [index, trap] of g.level.traps.entries()) {
     if (trap.kind === 'rock' && g.collected.includes(rockId(index))) continue;
@@ -183,10 +203,12 @@ export function tick(g: Game, input: Input, dt: number) {
     const active = trapActive(g.time, trap.phase);
     if (trap.kind === 'boulder' && active && g.time - trap.fired > 2 && !g.shots.some(s => s.kind === 'boulder' && Math.abs(s.x - trap.x) < 35)) { trap.fired = g.time; addShot(g, { x: trap.x, y: 50, vx: 0, vy: 0, kind: 'boulder', friendly: false, life: 3 }); }
     if ((active || trap.kind === 'rock') && Math.abs(p.x + 14 - trap.x) < (trap.kind === 'pusher' ? 72 : 35) && p.y + 48 > y - (trap.kind === 'flame' ? 84 : 30) && p.y < y) {
-      if (trap.kind !== 'boulder') hurt(g, trap.x, trap.kind === 'pusher');
+      if (trap.kind !== 'boulder') hurt(g, trap.x);
+      if (!p.hp) return;
     }
   }
   arenaBoss(g, dt);
+  if (!p.hp) return;
   for (const s of g.shots) {
     if (s.life <= 0) continue;
     const oldY = s.y;
@@ -237,7 +259,11 @@ export function tick(g: Game, input: Input, dt: number) {
           settle(g); break;
         } }
       }
-    } else if (s.life > 0 && Math.abs(s.x - (p.x + 14)) < (s.kind === 'boulder' ? 35 : 22) && Math.abs(s.y - (p.y + 24)) < (s.kind === 'boulder' ? 42 : 30)) { hurt(g, s.x); if (s.kind !== 'boulder') s.life = 0; }
+    } else if (s.life > 0 && Math.abs(s.x - (p.x + 14)) < (s.kind === 'boulder' ? 35 : 22) && Math.abs(s.y - (p.y + 24)) < (s.kind === 'boulder' ? 42 : 30)) {
+      hurt(g, s.x);
+      if (!p.hp) return;
+      if (s.kind !== 'boulder') s.life = 0;
+    }
   }
   g.shots = g.shots.filter(s => s.life > 0 && s.y < 700 && s.x > 0 && s.x < g.level.length);
   if (g.level.scene !== 2 && p.x >= g.level.length - 70) settle(g);
