@@ -1,3 +1,7 @@
+import { assemblyEquation, type AssemblyEquation } from "./equation";
+import { EquationOverlay } from "./EquationOverlay";
+import { FactoryControls } from "./FactoryControls";
+import { conditionsMet, INITIAL_SETTINGS, type FactorySettings } from "./conditions";
 import { GameTopBar } from "../../shared/GameTopBar";
 import {
   useCallback,
@@ -10,7 +14,7 @@ import {
 import { ELEMENTS } from "../periodic-table/elements.generated";
 import { FurnaceCanvas, type FurnaceCanvasHandle } from "../reaction-furnace/FurnaceCanvas";
 import { MoleculeStructurePreview } from "../reaction-furnace/MoleculeStructurePreview";
-import { REACTION_COMPOUNDS, COMPOUND_KIND_LABELS } from "../reaction-furnace/compound-library";
+import { ALL_COMPOUNDS, COMPOUND_KIND_LABELS } from "../reaction-furnace/compound-library";
 import { getReactionElementTheme } from "../reaction-furnace/element-colors";
 import { consumeAtomCounts, type AtomCounts, type ReactionCompound } from "../reaction-furnace/logic";
 import {
@@ -19,6 +23,7 @@ import {
   canAddTreasureBasinElementBatch,
   discoverPolyatomicIons,
   findTreasureBasinMatch,
+  missingFactoryAtoms,
   findTreasureBasinMatches,
   indexTreasureBasinDiscoveries,
   MOLECULE_FACTORY_SUGGESTION_DURATION_MS,
@@ -47,7 +52,7 @@ import "./molecule-factory.css";
 const BASIN_ELEMENTS = ELEMENTS.slice(0, TREASURE_BASIN_ELEMENT_LIMIT);
 const BASIN_SYMBOLS = new Set(BASIN_ELEMENTS.map((element) => element.symbol));
 const BASIN_COMPOUNDS = buildTreasureBasinLibrary(
-  REACTION_COMPOUNDS,
+  ALL_COMPOUNDS,
   BASIN_SYMBOLS,
 );
 const BASIN_COMPOUND_BY_ID = new Map(BASIN_COMPOUNDS.map((compound) => [compound.id, compound]));
@@ -272,8 +277,22 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
   const [statusText, setStatusText] = useState(
     initialState.cacheMetadata
       ? "已恢复上次的分子工厂探索，可以继续投放原子。"
-      : "点击右侧元素，把第一个原子送进反应区。",
+      : "先点元素，再选合成条件。",
   );
+
+  const [equation, setEquation] = useState<AssemblyEquation | null>(null);
+  const [settings, setSettings] = useState(INITIAL_SETTINGS);
+  const settingsRef = useRef(settings);
+  const factoryBusy = Boolean(assemblingId || formingIonId);
+  const goal = settings.goalId ? BASIN_COMPOUND_BY_ID.get(settings.goalId) : undefined;
+  const missing = useMemo(() => goal && !factoryBusy && !completedIds.has(goal.id)
+    ? missingFactoryAtoms(pool, formedIons, goal) : {}, [pool, formedIons, goal, factoryBusy, completedIds]);
+  const idea = useMemo(() => {
+    if (goal || assemblingId || formingIonId || (!Object.keys(pool).length && !formedIons.length)) return;
+    const options = { excludeOrganic, formedIons };
+    return findTreasureBasinMatch(pool, BASIN_COMPOUNDS, completedIds, { ...options, settings })
+      ?? findTreasureBasinMatch(pool, BASIN_COMPOUNDS, completedIds, { ...options, settings: "preview" });
+  }, [pool, formedIons, goal, settings, completedIds, excludeOrganic, assemblingId, formingIonId]);
 
   const canvasRef = useRef<FurnaceCanvasHandle>(null);
   const poolRef = useRef<AtomCounts>(initialState.pool);
@@ -292,9 +311,11 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
   const restoredCanvasRef = useRef(false);
 
   const freeAtomCount = treasureBasinAtomTotal(pool);
-  const factoryBusy = Boolean(assemblingId || formingIonId);
-  const formingIon = formingIonId ? POLYATOMIC_ION_BY_ID.get(formingIonId) : undefined;
-  const assemblingCompound = assemblingId ? BASIN_COMPOUND_BY_ID.get(assemblingId) : undefined;
+  useEffect(() => {
+    if (!equation || factoryBusy) return;
+    const timer = window.setTimeout(() => setEquation(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [equation, factoryBusy]);
   const discoveriesByElement = useMemo(
     () => indexTreasureBasinDiscoveries(discoveries),
     [discoveries],
@@ -368,8 +389,9 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     if (!started) return false;
     clearSuggestions();
     formingIonIdRef.current = ion.id;
+    setEquation(assemblyEquation(ion, { freeAtomCounts: ion.atomCounts, ionIds: [] }, settingsRef.current));
     setFormingIonId(ion.id);
-    setStatusText(`${ion.name}正在构建：游离原子会先靠近、连接，再稳定成 ${ion.formula}。`);
+    setStatusText("游离原子正在靠近，组成原子团。");
     return true;
   }, [clearSuggestions]);
 
@@ -395,6 +417,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     if (
       assemblingIdRef.current
       || formingIonIdRef.current
+      || !conditionsMet(target, settingsRef.current)
       || completedIdsRef.current.has(target.id)
       || (excludeOrganicRef.current && target.family === "organic")
       || !plan
@@ -415,22 +438,18 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     }
     assemblingIdRef.current = target.id;
     setAssemblingId(target.id);
-    const ionNames = plan.ionIds
-      .map((ionId) => POLYATOMIC_ION_BY_ID.get(ionId)?.name)
-      .filter(Boolean)
-      .join("、");
-    setStatusText(ionNames
-      ? `${ionNames}正保持完整结构，与其余游离原子一起构建 ${target.formula}。`
-      : `${target.formula} 的原子正在排队靠近，准备组成${target.name}。`);
+    setEquation(assemblyEquation(target, plan, settingsRef.current));
+    setStatusText(plan.ionIds.length ? "原子团保持完整，一起组成新物质。" : "原子正在靠近，看看会组成什么。");
   }, [clearSuggestions, scheduleMatch]);
 
-  const showManualSuggestions = useCallback(() => {
+  const showManualSuggestions = useCallback(function showManualSuggestions() {
     clearSuggestions();
     const candidates = findTreasureBasinMatches(
       poolRef.current,
       BASIN_COMPOUNDS,
       completedIdsRef.current,
       {
+        settings: settingsRef.current,
         excludeOrganic: excludeOrganicRef.current,
         limit: MOLECULE_FACTORY_SUGGESTION_LIMIT,
         random: Math.random,
@@ -440,11 +459,12 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     );
     if (candidates.length === 0) {
       if (treasureBasinAtomTotal(poolRef.current) > 0 || formedIonsRef.current.length > 0) {
-        setStatusText("这些原子和原子团正在做布朗运动，继续加入元素寻找新伙伴。");
+        setStatusText("看看合成条件，还可以加入新的元素。");
       }
       return;
     }
     previousSuggestionIdsRef.current = new Set(candidates.map((compound) => compound.id));
+    setEquation(null);
     setSuggestions(candidates.map((compound) => ({ compound })));
     setStatusText(`发现 ${candidates.length} 种可以合成的物质，点底部提示卡选择一个。`);
     suggestionTimerRef.current = window.setTimeout(() => {
@@ -457,14 +477,16 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
         && (treasureBasinAtomTotal(poolRef.current) > 0 || formedIonsRef.current.length > 0)
       ) {
         setStatusText("这一批提示已经飘走，正在寻找下一批可以合成的物质。");
-        scheduleMatch(180);
+        // Rotating cards must not rebuild a cleared ion from the remaining atoms.
+        suggestionTimerRef.current = window.setTimeout(showManualSuggestions, 180);
       }
     }, MOLECULE_FACTORY_SUGGESTION_DURATION_MS);
-  }, [clearSuggestions, scheduleMatch]);
+  }, [clearSuggestions]);
 
   const evaluatePool = useCallback(() => {
     if (assemblingIdRef.current || formingIonIdRef.current) return;
-    const nextIon = discoverPolyatomicIons(poolRef.current, formedIonIdsRef.current)[0];
+    const nextIon = !settingsRef.current.goalId && settingsRef.current.enabled.includes("ion")
+      && discoverPolyatomicIons(poolRef.current, formedIonIdsRef.current)[0];
     if (nextIon && startIonFormation(nextIon)) return;
     if (!autoAssembleRef.current) {
       showManualSuggestions();
@@ -475,6 +497,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
       BASIN_COMPOUNDS,
       completedIdsRef.current,
       {
+        settings: settingsRef.current,
         excludeOrganic: excludeOrganicRef.current,
         formedIons: formedIonsRef.current,
       },
@@ -482,7 +505,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     if (target) {
       startAssembly(target);
     } else if (treasureBasinAtomTotal(poolRef.current) > 0 || formedIonsRef.current.length > 0) {
-      setStatusText("这些原子正在做布朗运动，继续加入元素寻找新伙伴。");
+      setStatusText("看看合成条件，还可以加入新的元素。");
     }
   }, [showManualSuggestions, startAssembly, startIonFormation]);
   evaluatePoolRef.current = evaluatePool;
@@ -505,7 +528,9 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
   const addElement = (symbol: string, chineseName: string) => {
     setSelectedSymbol(symbol);
     const batchSize = treasureBasinElementBatchSize(symbol);
-    if (!canAddTreasureBasinElementBatch(poolRef.current, symbol)) {
+    // Leave room for the atoms restored if the page closes during assembly.
+    const reserved = assemblingIdRef.current ? BASIN_COMPOUND_BY_ID.get(assemblingIdRef.current)!.totalAtoms : 0;
+    if (!canAddTreasureBasinElementBatch(poolRef.current, symbol, reserved)) {
       setStatusText("反应区已经很热闹啦，先等原子组成物质，或清空游离原子。");
       return;
     }
@@ -524,20 +549,43 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     scheduleMatch(120);
   };
 
-  const clearFreeAtoms = () => {
+  const clearInventory = (target: "atoms" | "ions") => {
     if (assemblingIdRef.current || formingIonIdRef.current) return;
-    poolRef.current = {};
-    setPool({});
+    if (matchTimerRef.current !== null) {
+      window.clearTimeout(matchTimerRef.current);
+      matchTimerRef.current = null;
+    }
+    if (target === "atoms") {
+      poolRef.current = {};
+      setPool(poolRef.current);
+      canvasRef.current?.clearFreeAtoms();
+    } else {
+      formedIonIdsRef.current.clear();
+      formedIonsRef.current = [];
+      setFormedIons(formedIonsRef.current);
+      canvasRef.current?.clearFloatingIons();
+    }
+    previousSuggestionIdsRef.current = new Set();
+    if (autoAssembleRef.current) clearSuggestions();
+    else showManualSuggestions();
+    setStatusText(target === "atoms"
+      ? "游离原子已清空，原子团和成品收藏已保留。"
+      : "原子团已清空，游离原子和成品收藏已保留。");
+  };
+
+  const changeSettings = (next: FactorySettings) => {
+    if (assemblingIdRef.current || formingIonIdRef.current) return;
+    setEquation(null);
+    settingsRef.current = next;
+    setSettings(next);
     clearSuggestions();
     previousSuggestionIdsRef.current = new Set();
-    formedIonIdsRef.current = new Set();
-    formedIonsRef.current = [];
-    setFormedIons([]);
-    canvasRef.current?.reset();
-    setStatusText("游离原子和原子团已清空，成品收藏仍然保留。");
+    scheduleMatch();
   };
 
   const restart = () => {
+    settingsRef.current = INITIAL_SETTINGS;
+    setSettings(INITIAL_SETTINGS);
     if (matchTimerRef.current !== null) window.clearTimeout(matchTimerRef.current);
     poolRef.current = {};
     completedIdsRef.current = new Set();
@@ -546,6 +594,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     previousSuggestionIdsRef.current = new Set();
     assemblingIdRef.current = null;
     formingIonIdRef.current = null;
+    setEquation(null);
     setPool({});
     setCompletedIds(new Set());
     setDiscoveries([]);
@@ -563,6 +612,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
   }, []);
 
   const changeExcludeOrganic = (checked: boolean) => {
+    if (checked && goal?.family === "organic") changeSettings(INITIAL_SETTINGS);
     excludeOrganicRef.current = checked;
     setExcludeOrganic(checked);
     clearSuggestions();
@@ -577,8 +627,8 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
     clearSuggestions();
     previousSuggestionIdsRef.current = new Set();
     setStatusText(checked
-      ? "自动合成已开启，配方满足后工厂会自动开始。"
-      : "自动合成已关闭，配方满足后请点击底部漂浮提示卡。"
+      ? "自动合成已开启，原子和条件都齐了就开始。"
+      : "手动模式下，原子和条件都齐了再点提示卡。"
     );
     if (treasureBasinAtomTotal(poolRef.current) > 0 || formedIonsRef.current.length > 0) scheduleMatch(80);
   };
@@ -614,8 +664,11 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
           </label>
         </fieldset>
 <div className="treasure-actions">
-          <button type="button" onClick={clearFreeAtoms} disabled={(freeAtomCount === 0 && formedIons.length === 0) || factoryBusy}>
-            清空原子和原子团
+          <button type="button" onClick={() => clearInventory("atoms")} disabled={freeAtomCount === 0 || factoryBusy}>
+            清空原子
+          </button>
+          <button type="button" onClick={() => clearInventory("ions")} disabled={formedIons.length === 0 || factoryBusy}>
+            清空原子团
           </button>
           <button type="button" onClick={restart}>重新开始</button>
         </div>
@@ -650,31 +703,16 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
                   onAssemblyComplete={handleAssemblyComplete}
                   onPolyatomicIonComplete={handlePolyatomicIonComplete}
                 />
-                {freeAtomCount === 0 && formedIons.length === 0 && !factoryBusy && (
+                {freeAtomCount === 0 && formedIons.length === 0 && !factoryBusy && !equation && (
                   <div className="treasure-empty">
                     <span aria-hidden="true">✦</span>
-                    <strong>从右侧点一个元素</strong>
+                    <strong>点一个元素，开始探索</strong>
                     <p>{autoAssemble
-                      ? "连续点击投入多个原子，配方满足后会自动组成物质。"
-                      : "连续点击投入多个原子，配方满足后点底部提示卡来合成。"}</p>
+                      ? "原子和条件都齐了，就会自动合成。"
+                      : "原子和条件都齐了，点提示卡来合成。"}</p>
                   </div>
                 )}
-                {factoryBusy && (
-                  <div
-                    className={`factory-build-banner ${formingIon ? "is-ion" : "is-compound"}`}
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span className="factory-build-sparkles" aria-hidden="true">✦ · ✧ · ✦</span>
-                    <small>串行构建队列 · 当前第 1 项</small>
-                    <strong>{formingIon
-                      ? `${formingIon.formula} ${formingIon.name}`
-                      : `${assemblingCompound?.formula ?? "新物质"} ${assemblingCompound?.name ?? ""}`}</strong>
-                    <em>{formingIon
-                      ? "原子正在靠近，连接成一个特别的带电伙伴"
-                      : "原子团与游离原子正在共同合并，完成后再构建下一项"}</em>
-                  </div>
-                )}
+                {equation && <EquationOverlay key={equation.target.id} equation={equation} />}
                 {suggestions.length > 0 && !autoAssemble && (
                   <div className="factory-suggestions" aria-label="可合成物质提示" aria-live="polite">
                     {suggestions.map(({ compound }, index) => (
@@ -706,6 +744,10 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
               </div>
             </article>
 
+            <FactoryControls settings={settings} library={BASIN_COMPOUNDS} busy={factoryBusy}
+              goal={goal} idea={idea} missing={missing}
+              completed={completedIds} excludeOrganic={excludeOrganic} onChange={changeSettings} />
+
             <section className="treasure-shelf" aria-labelledby="treasure-shelf-title">
               <header>
                 <div>
@@ -717,7 +759,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
               {discoveries.length === 0 ? (
                 <div className="treasure-shelf-empty">
                   <span aria-hidden="true">↓</span>
-                  <p>工厂成品会落到这里。可以先试试氧元素。</p>
+                  <p>可以试试氧元素，勾选“通电”观察变化。</p>
                 </div>
               ) : (
                 <div className="treasure-card-list">
@@ -733,7 +775,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
                         <strong>{compound.formula}</strong>
                         <h3>{compound.name}</h3>
                         <p>{compound.feature}</p>
-                        <small>✓ {COMPOUND_KIND_LABELS[compound.kind]} · 已收藏</small>
+                        <small>✓ {compound.id.startsWith("everyday-") ? "组成示意" : COMPOUND_KIND_LABELS[compound.kind]} · 已收藏</small>
                       </div>
                     </article>
                   ))}
@@ -751,7 +793,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
               <span>1—90</span>
             </header>
             <p className="treasure-periodic-help">
-              按原子序数紧凑排列，点击元素即可投放原子。
+              点元素投放，金色标记提示还缺的元素。
             </p>
             <div className="treasure-periodic-scroll">
               <div className="treasure-periodic-grid">
@@ -771,6 +813,7 @@ function MoleculeFactoryExperience({ initialState }: { initialState: BasinInitia
                         "--element-rgb": theme.rgb,
                       } as CSSProperties}
                       onClick={() => addElement(element.symbol, element.chineseName)}
+                      data-needed={missing[element.symbol] ? true : undefined}
                       aria-pressed={isSelected}
                       aria-label={`投入${batchSize}个${element.chineseName}原子并查看合成物，元素符号${element.symbol}，原子序数${element.atomicNumber}，已收集${discoveryCount}种，当前游离${freeCount}个`}
                       title={`${element.atomicNumber} · ${element.chineseName} · ${element.symbol} · 物 ${discoveryCount} · 原 ${freeCount}`}

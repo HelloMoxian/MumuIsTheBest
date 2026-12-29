@@ -58,7 +58,7 @@
 | 物质塔与知识币 | `learning/world-tower/progress.json` | 节点、知识币余额、奖励场次、英语连续播放批次额度、幂等标记与交易 |
 | 岩石与矿物 | `learning/nature/rock-minerals-state.json` | 当前 5 × 6 地层、深度、地质锤、样本库存、发现与研究词条 |
 | 反应熔炉 | `learning/chemistry/reaction-furnace-state.json` | 当前批次、原子、稳定结构与批次编号 |
-| 分子工厂 | `learning/chemistry/molecule-factory-state.json` | 原子、原子团、收藏、选项与中断状态 |
+| 分子工厂 | `learning/chemistry/molecule-factory-state.json` | 原子、原子团、收藏、选项与中断状态。收藏 ID 上限由 600 放宽至 765，原 v1 结构和路径不变，无需迁移。目标及温压等操作不写盘 |
 | 画图 | `creative/drawing-studio-state.json` | 进行中的画布、视口、作品信息、图元和永久预制件目录 |
 | 节拍器作品集 | `creative/metronome-library.json` | 外壳 v1、作品集 v2；作品、乐器音轨、音符、节奏、四档节拍声、混音设置与递增 revision；详见 `METRONOME.md` |
 | 画图作品清单 | `creative/drawing-studio-works/<作品 UUID>.json` | 主动保存的独立作品、缩略图、名称、作者、创作时间、全部图元与预制件 |

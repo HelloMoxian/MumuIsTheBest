@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ELEMENTS } from "../periodic-table/elements.generated";
-import { REACTION_COMPOUNDS } from "../reaction-furnace/compound-library";
+import { ALL_COMPOUNDS } from "../reaction-furnace/compound-library";
+import { INITIAL_SETTINGS } from "./conditions";
 import { consumeAtomCounts } from "../reaction-furnace/logic";
 import {
   addTreasureBasinAtom,
-  atomCountsKey,
   buildTreasureBasinLibrary,
   canAddTreasureBasinElementBatch,
   canFormTreasureBasinCompound,
@@ -24,12 +24,13 @@ import {
 const allowedSymbols = new Set(
   ELEMENTS.slice(0, TREASURE_BASIN_ELEMENT_LIMIT).map((element) => element.symbol),
 );
-const library = buildTreasureBasinLibrary(REACTION_COMPOUNDS, allowedSymbols);
+const library = buildTreasureBasinLibrary(ALL_COMPOUNDS, allowedSymbols);
+const settings = { ...INITIAL_SETTINGS, enabled: ["lab", "electric", "ignite", "cool", "crystal"] as const };
 
-test("分子工厂只保留前九十号元素可组成的多原子代表物质", () => {
-  assert.ok(library.length > 250);
+test("分子工厂按 ID 保留前九十号元素可组成的所有多原子物质", () => {
+  assert.equal(library.length, ALL_COMPOUNDS.length);
   assert.equal(
-    new Set(library.map((compound) => atomCountsKey(compound.atomCounts))).size,
+    new Set(library.map((compound) => compound.id)).size,
     library.length,
   );
   assert.ok(library.every((compound) => (
@@ -44,19 +45,19 @@ test("不创造有机物会同时过滤自动匹配和手动提示", () => {
     compound.sourceFormula === "C2H6" && compound.family === "organic"
   ))!;
   assert.ok(ethane);
-  assert.equal(findTreasureBasinMatch({ C: 2, H: 6 }, library, new Set())?.id, ethane.id);
+  assert.equal(findTreasureBasinMatch({ C: 2, H: 6 }, library, new Set(), { settings })?.id, ethane.id);
   const inorganicMatch = findTreasureBasinMatch(
     { C: 2, H: 6 },
     library,
     new Set(),
-    { excludeOrganic: true },
+    { settings, excludeOrganic: true },
   );
   assert.equal(inorganicMatch?.family, "inorganic");
   const suggestions = findTreasureBasinMatches(
     { C: 2, H: 6 },
     library,
     new Set(),
-    { excludeOrganic: true, limit: 3, random: () => 0.5 },
+    { settings, excludeOrganic: true, limit: 3, random: () => 0.5 },
   );
   assert.ok(suggestions.every((compound) => compound.family === "inorganic"));
   assert.ok(!suggestions.some((compound) => compound.id === ethane.id));
@@ -65,7 +66,7 @@ test("不创造有机物会同时过滤自动匹配和手动提示", () => {
 test("手动合成一次最多给出三个随机且当前可组成的候选", () => {
   const pool = { H: 8, C: 4, O: 6, N: 2 };
   const matches = findTreasureBasinMatches(pool, library, new Set(), {
-    limit: 3,
+    settings, limit: 3,
     random: () => 0.37,
   });
   assert.equal(matches.length, 3);
@@ -76,12 +77,12 @@ test("手动合成一次最多给出三个随机且当前可组成的候选", ()
 test("手动候选轮询在有足够物质时优先换成下一批三个", () => {
   const pool = { H: 30, C: 30, O: 30, N: 10, S: 10, Na: 10, Cl: 10 };
   const first = findTreasureBasinMatches(pool, library, new Set(), {
-    limit: 3,
+    settings, limit: 3,
     random: () => 0.37,
   });
   const firstIds = new Set(first.map((compound) => compound.id));
   const second = findTreasureBasinMatches(pool, library, new Set(), {
-    limit: 3,
+    settings, limit: 3,
     random: () => 0.37,
     avoidIds: firstIds,
   });
@@ -125,7 +126,7 @@ test("一个游离碳酸氢根和一个钠原子可以直接组成碳酸氢钠",
       busyPool,
       library,
       new Set(),
-      { formedIons: [bicarbonate] },
+      { settings, formedIons: [bicarbonate] },
     )?.id,
     bakingSoda.id,
   );
@@ -151,15 +152,15 @@ test("氧气生成一次后，三个新氧原子可以生成臭氧", () => {
   assert.ok(oxygen);
   assert.ok(ozone);
 
-  const firstMatch = findTreasureBasinMatch({ O: 2 }, library, new Set());
+  const firstMatch = findTreasureBasinMatch({ O: 2 }, library, new Set(), { settings });
   assert.equal(firstMatch?.id, oxygen.id);
   const afterOxygen = consumeAtomCounts({ O: 2 }, oxygen.atomCounts);
   assert.deepEqual(afterOxygen, {});
 
-  const secondMatch = findTreasureBasinMatch({ O: 3 }, library, new Set([oxygen.id]));
+  const secondMatch = findTreasureBasinMatch({ O: 3 }, library, new Set([oxygen.id]), { settings });
   assert.equal(secondMatch?.id, ozone.id);
   assert.equal(
-    findTreasureBasinMatch({ O: 2 }, library, new Set([oxygen.id])),
+    findTreasureBasinMatch({ O: 2 }, library, new Set([oxygen.id]), { settings }),
     undefined,
   );
 });
@@ -170,7 +171,7 @@ test("恰好投入水的原子时优先组成水，而不是先消耗氢气", ()
   pool = addTreasureBasinAtom(pool, "H");
   pool = addTreasureBasinAtom(pool, "H");
   pool = addTreasureBasinAtom(pool, "O");
-  assert.equal(findTreasureBasinMatch(pool, library, new Set())?.id, water.id);
+  assert.equal(findTreasureBasinMatch(pool, library, new Set(), { settings })?.id, water.id);
 });
 
 test("已合成物质按所含元素建立索引，移除后可以重新生成", () => {
@@ -187,7 +188,7 @@ test("已合成物质按所含元素建立索引，移除后可以重新生成",
   const completedIds = new Set(discoveries.map((compound) => compound.id));
   completedIds.delete(oxygen.id);
   assert.equal(
-    findTreasureBasinMatch({ O: 2 }, library, completedIds)?.id,
+    findTreasureBasinMatch({ O: 2 }, library, completedIds, { settings })?.id,
     oxygen.id,
   );
 });
@@ -216,11 +217,11 @@ test("氢和碳每次投五个，氧每次投三个，其他元素仍投一个",
   const ozone = library.find((compound) => compound.formula === "O₃")!;
   const oxygen = library.find((compound) => compound.formula === "O₂")!;
   let oxygenPool = addTreasureBasinAtom({}, "O", treasureBasinElementBatchSize("O"));
-  assert.equal(findTreasureBasinMatch(oxygenPool, library, new Set())?.id, ozone.id);
+  assert.equal(findTreasureBasinMatch(oxygenPool, library, new Set(), { settings })?.id, ozone.id);
   oxygenPool = consumeAtomCounts(oxygenPool, ozone.atomCounts);
   oxygenPool = addTreasureBasinAtom(oxygenPool, "O", treasureBasinElementBatchSize("O"));
   assert.equal(
-    findTreasureBasinMatch(oxygenPool, library, new Set([ozone.id]))?.id,
+    findTreasureBasinMatch(oxygenPool, library, new Set([ozone.id]), { settings })?.id,
     oxygen.id,
   );
 });

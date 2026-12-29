@@ -1,5 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { attachFactoryLessons, everydaySource } from "./compound-factory-rules.mjs";
 
 const chemistryDir = path.resolve(process.cwd(), "content", "chemistry");
 const outputPath = path.join(chemistryDir, "compound-catalog.v1.json");
@@ -229,16 +230,28 @@ const records = [
     pubchemAsset,
   )),
 ];
+attachFactoryLessons(records);
+const everyday = await readJson("everyday-compounds.v1.json");
+if (everyday.schemaVersion !== 1) throw new Error("Unsupported everyday catalog");
+for (const row of everyday.records) {
+  const record = normalizeRecord(everydaySource(row), "everyday-compounds.v1.json", pubchemByCid, pubchemAsset);
+  const { scene, needs, heat, pressure } = row;
+  record.factory = { scene, needs, heat, pressure };
+  record.profile.structureNote = "彩球按元素分组展示组成，不表示实际空间位置或化学键。";
+  record.profile.learningPoints[2] = "元素组成参考 " + record.structure.source.name + "，这里只展示组成。";
+  records.push(record);
+}
 const catalog = {
   schemaVersion: 1,
   assetId: "mumu-compound-catalog",
-  generatedOn: "2026-08-03",
+  generatedOn: "2026-12-29",
   description: "分子工厂、反应熔炉和元素周期表共享的唯一运行时化合物目录。",
   sourceAssets: [
     "molecular-structures.v1.json",
     "element-compounds.v1.json",
     "curriculum-compounds.v1.json",
     "pubchem-compound-properties.v1.json",
+    "everyday-compounds.v1.json",
   ],
   imageAtlas: pubchemAsset.imageAtlas,
   records,

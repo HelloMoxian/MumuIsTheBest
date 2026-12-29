@@ -86,7 +86,15 @@ export type CompoundImage = {
   attribution: string;
 };
 
+export type FactoryLesson = {
+  scene: string;
+  needs: readonly string[];
+  heat?: number;
+  pressure?: number;
+};
+
 export type ReactionCompound = {
+  factory?: FactoryLesson;
   id: string;
   cid: number | null;
   formula: string;

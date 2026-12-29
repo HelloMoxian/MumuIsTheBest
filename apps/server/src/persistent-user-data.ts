@@ -82,7 +82,7 @@ const reactionFurnacePayloadSchema = z.object({
 
 const moleculeFactoryPayloadSchema = z.object({
   pool: atomCountsSchema,
-  discoveryIds: z.array(identifierSchema).max(600),
+  discoveryIds: z.array(identifierSchema).max(765),
   selectedSymbol: elementSymbolSchema,
   assemblingId: identifierSchema.nullable(),
   excludeOrganic: z.boolean(),

@@ -11,6 +11,7 @@ import type {
 } from "./logic";
 
 type CatalogRecord = {
+  factory?: ReactionCompound["factory"];
   id: string;
   cid: number | null;
   formula: string;
@@ -37,8 +38,9 @@ type CatalogRecord = {
 
 const records = compoundCatalogAsset.records as unknown as readonly CatalogRecord[];
 
-export const REACTION_COMPOUNDS: readonly ReactionCompound[] = records.map((record) => ({
+export const ALL_COMPOUNDS: readonly ReactionCompound[] = records.map((record) => ({
   id: record.id,
+  factory: record.factory,
   cid: record.cid,
   formula: record.displayFormula,
   sourceFormula: record.formula,
@@ -62,8 +64,11 @@ export const REACTION_COMPOUNDS: readonly ReactionCompound[] = records.map((reco
   image: record.image,
 }));
 
+// Keep the furnace's 160-atom round budget and original sampling pool.
+export const REACTION_COMPOUNDS = ALL_COMPOUNDS.filter(compound => !compound.id.startsWith("everyday-"));
+
 const compoundsByElement = new Map<string, ReactionCompound[]>();
-for (const compound of REACTION_COMPOUNDS) {
+for (const compound of ALL_COMPOUNDS) {
   for (const symbol of Object.keys(compound.atomCounts)) {
     const current = compoundsByElement.get(symbol) ?? [];
     current.push(compound);

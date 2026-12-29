@@ -11,7 +11,7 @@ function invariant(condition, message) {
 
 invariant(catalog.schemaVersion === 1, "Compound catalog schemaVersion must be 1.");
 invariant(catalog.assetId === "mumu-compound-catalog", "Compound catalog assetId is invalid.");
-invariant(Array.isArray(catalog.records) && catalog.records.length === 518, "Compound catalog must contain 518 runtime records.");
+invariant(Array.isArray(catalog.records) && catalog.records.length === 765, "Compound catalog must contain 765 runtime records.");
 invariant(new Set(catalog.records.map((record) => record.id)).size === catalog.records.length, "Compound catalog ids must be unique.");
 
 const atlas = catalog.imageAtlas;
@@ -20,6 +20,15 @@ invariant(Array.isArray(atlas.cids) && new Set(atlas.cids).size === atlas.cids.l
 const atlasFile = path.join(root, "apps", "web", "public", atlas.path.replace(/^\//, ""));
 await access(atlasFile);
 
+const everyday = JSON.parse(await readFile(path.join(root, "content/chemistry/everyday-compounds.v1.json"), "utf8"));
+const added = catalog.records.filter(record => record.id.startsWith("everyday-"));
+invariant(everyday.schemaVersion === 1 && added.length === 247 && added.length === everyday.records.length, "Daily composition count mismatch.");
+for (const [i, record] of added.entries()) {
+  const row = everyday.records[i];
+  invariant(record.id === "everyday-" + row.formulaCid && record.structure.source.url.endsWith("/" + row.formulaCid), record.id + ": invalid formula source");
+  invariant(record.structure.representation === "composition-schematic" && record.structure.bonds.length === 0, record.id + ": no inferred topology");
+  invariant(record.totalAtoms <= 240 && record.factory?.needs.length, record.id + ": unreachable daily entry");
+}
 for (const record of catalog.records) {
   invariant(typeof record.id === "string" && record.id.length > 0, "Compound id is required.");
   invariant(typeof record.formula === "string" && record.formula.length > 0, `${record.id}: formula is required.`);

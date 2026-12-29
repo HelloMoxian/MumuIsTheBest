@@ -58,6 +58,26 @@ function drawingPayload(elements = [drawingShape("shape-1")]) {
 }
 
 describe("persistent user data API", () => {
+  it("accepts a full expanded factory collection and rejects duplicate or excessive IDs", async () => {
+    const dataDirectory = await mkdtemp(resolve(tmpdir(), "mumu-factory-"));
+    cleanupPaths.push(dataDirectory);
+    const app = await createTestApp(dataDirectory);
+    const url = "/api/persistent-data/chemistry-molecule-factory";
+    const save = (discoveryIds: string[]) => app.inject({ method: "PUT", url, payload: { payload: {
+      pool: {}, discoveryIds, selectedSymbol: "H", assemblingId: null,
+      excludeOrganic: false, autoAssemble: true, formedIonIds: [],
+    } } });
+    try {
+      const ids = Array.from({ length: 765 }, (_, index) => "test-" + index);
+      assert.equal((await save(ids)).statusCode, 200);
+      assert.equal((await save([...ids.slice(0, -1), ids[0]!])).statusCode, 400);
+      assert.equal((await save(Array.from({ length: 766 }, (_, i) => "test-" + i))).statusCode, 400);
+      assert.deepEqual((await app.inject({ method: "GET", url })).json().state.payload.discoveryIds, ids);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("stores chemistry state in a private, versioned file", async () => {
     const dataDirectory = await mkdtemp(resolve(tmpdir(), "mumu-persistent-data-"));
     cleanupPaths.push(dataDirectory);

@@ -1,4 +1,5 @@
 import type { AtomCounts, ReactionCompound } from "../reaction-furnace/logic";
+import { INITIAL_SETTINGS, conditionsMet, type FactorySettings } from "./conditions";
 
 export const TREASURE_BASIN_ELEMENT_LIMIT = 90;
 export const TREASURE_BASIN_FREE_ATOM_LIMIT = 240;
@@ -45,9 +46,10 @@ export function treasureBasinElementBatchSize(symbol: string) {
 export function canAddTreasureBasinElementBatch(
   pool: AtomCounts,
   symbol: string,
+  reserved = 0,
 ) {
   return (
-    treasureBasinAtomTotal(pool) + treasureBasinElementBatchSize(symbol)
+    treasureBasinAtomTotal(pool) + reserved + treasureBasinElementBatchSize(symbol)
     <= TREASURE_BASIN_FREE_ATOM_LIMIT
   );
 }
@@ -59,45 +61,13 @@ export function atomCountsKey(counts: AtomCounts) {
     .join("|");
 }
 
-function isBetterRepresentative(
-  candidate: ReactionCompound,
-  current: ReactionCompound,
-) {
-  return (
-    candidate.curriculumPriority > current.curriculumPriority
-    || (
-      candidate.curriculumPriority === current.curriculumPriority
-      && candidate.family === "inorganic"
-      && current.family !== "inorganic"
-    )
-    || (
-      candidate.curriculumPriority === current.curriculumPriority
-      && candidate.family === current.family
-      && candidate.id.localeCompare(current.id) < 0
-    )
-  );
-}
-
 export function buildTreasureBasinLibrary(
   library: readonly ReactionCompound[],
   allowedSymbols: ReadonlySet<string>,
 ) {
-  const representativeByComposition = new Map<string, ReactionCompound>();
-  for (const compound of library) {
-    const symbols = Object.keys(compound.atomCounts);
-    if (
-      compound.totalAtoms < 2
-      || symbols.some((symbol) => !allowedSymbols.has(symbol))
-    ) {
-      continue;
-    }
-    const key = atomCountsKey(compound.atomCounts);
-    const current = representativeByComposition.get(key);
-    if (!current || isBetterRepresentative(compound, current)) {
-      representativeByComposition.set(key, compound);
-    }
-  }
-  return [...representativeByComposition.values()];
+  // Isomers may share both the atom counts and the route. The goal ID distinguishes them.
+  return library.filter(compound => compound.totalAtoms >= 2
+    && Object.keys(compound.atomCounts).every(symbol => allowedSymbols.has(symbol)));
 }
 
 export function addTreasureBasinAtom(
@@ -206,7 +176,9 @@ export function planTreasureBasinCompoundAssembly(
   return bestPlan;
 }
 
+// Only the hint text can preview a composition before its conditions are met.
 type MatchOptions = {
+  settings?: FactorySettings | "preview";
   excludeOrganic?: boolean;
   limit?: number;
   random?: () => number;
@@ -236,6 +208,7 @@ function scoreTreasureBasinCompound(
     (usedIonAtomCount > 0 ? 1_000_000 : 0)
     + usedIonAtomCount * 10_000
     - freeAtomCount * 100
+    + (compound.factory ? 50 : 0)
     + (exactComposition ? 100_000 : 0)
     + compound.totalAtoms * 100
     + distinctElements * 20
@@ -261,6 +234,7 @@ export function findTreasureBasinMatches(
   const candidates = library
     .filter((compound) => (
       !completedIds.has(compound.id)
+      && (options.settings === "preview" || conditionsMet(compound, options.settings ?? INITIAL_SETTINGS))
       && (!options.excludeOrganic || compound.family !== "organic")
       && canFormTreasureBasinCompound(pool, compound, options.formedIons)
     ));
@@ -284,10 +258,29 @@ export function findTreasureBasinMatch(
   pool: AtomCounts,
   library: readonly ReactionCompound[],
   completedIds: ReadonlySet<string>,
-  options: Pick<MatchOptions, "excludeOrganic" | "formedIons"> = {},
+  options: Pick<MatchOptions, "excludeOrganic" | "formedIons" | "settings"> = {},
 ) {
   return findTreasureBasinMatches(pool, library, completedIds, {
     ...options,
     limit: 1,
   })[0];
+}
+
+// A group can only contribute as a whole, even in the "still needed" readout.
+export function missingFactoryAtoms(pool: AtomCounts, ions: readonly PolyatomicIon[], goal: ReactionCompound) {
+  let best = subtractCounts(goal.atomCounts, pool);
+  let fewest = treasureBasinAtomTotal(best);
+  function visit(from: number, remaining: AtomCounts) {
+    for (let i = from; i < ions.length && fewest > 0; i++) {
+      const ion = ions[i]!;
+      if (!countsFitWithin(remaining, ion.atomCounts)) continue;
+      const next = subtractCounts(remaining, ion.atomCounts);
+      const missing = subtractCounts(next, pool);
+      const count = treasureBasinAtomTotal(missing);
+      if (count < fewest) { best = missing; fewest = count; }
+      visit(i + 1, next);
+    }
+  }
+  visit(0, goal.atomCounts);
+  return best;
 }

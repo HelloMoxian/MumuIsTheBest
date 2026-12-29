@@ -109,6 +109,8 @@ export type FurnaceCanvasHandle = {
   formPolyatomicIon: (ion: CanvasPolyatomicIon) => boolean;
   assemble: (compound: ReactionCompound, slotIndex: number, ionIds?: readonly string[]) => boolean;
   restoreStableCompound: (compound: ReactionCompound, slotIndex: number) => void;
+  clearFreeAtoms: () => void;
+  clearFloatingIons: () => void;
   reset: () => void;
 };
 
@@ -800,6 +802,12 @@ function FurnaceCanvasInner(
         sourceIons: [],
       });
     },
+    clearFreeAtoms() {
+      particlesRef.current = particlesRef.current.filter((particle) => particle.state !== "free");
+    },
+    clearFloatingIons() {
+      floatingIonsRef.current = [];
+    },
     reset() {
       particlesRef.current = [];
       floatingIonsRef.current = [];
@@ -829,7 +837,7 @@ function FurnaceCanvasInner(
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       sizeRef.current = {
         width: Math.max(320, bounds.width),
-        height: Math.max(420, bounds.height),
+        height: Math.max(modeRef.current === "eject" ? 210 : 420, bounds.height),
         dpr,
       };
       canvas.width = Math.floor(sizeRef.current.width * dpr);
