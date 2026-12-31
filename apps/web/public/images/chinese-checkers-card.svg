@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <defs>
+    <radialGradient id="shine" cx=".34" cy=".2" r=".78"><stop stop-color="white" stop-opacity=".85"/><stop offset=".65" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#171536" stop-opacity=".4"/></radialGradient>
+    <g id="ball"><circle r="46" fill="currentColor"/><circle r="46" fill="url(#shine)"/><g fill="#171536"><ellipse cx="-12" cy="-4" rx="5" ry="8"/><ellipse cx="12" cy="-4" rx="5" ry="8"/><path d="M-7 6Q0 16 7 6" fill="none" stroke="#171536" stroke-width="4" stroke-linecap="round"/></g></g>
+  </defs>
+  <rect width="640" height="320" fill="#252252"/>
+  <path d="M475 6L520 84H610L565 162L610 240H520L475 318L430 240H340L385 162L340 84H430Z" stroke="#8d73ff" stroke-width="6" fill="#494986" stroke-linejoin="round"/>
+  <path d="M320 200Q377 -15 469 80" fill="none" stroke="#59e7ff" stroke-width="6" stroke-dasharray="9 12" stroke-linecap="round"/>
+  <use href="#ball" transform="translate(418 197) rotate(-12)" color="#59e7ff"/>
+  <use href="#ball" transform="translate(536 196) rotate(10)" color="#ff67c7"/>
+  <use href="#ball" transform="translate(485 90) rotate(13)" color="#ffd166"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <defs>
+    <linearGradient id="wood" x2="1" y2="1"><stop stop-color="#ffe5a4"/><stop offset="1" stop-color="#d59858"/></linearGradient>
+    <radialGradient id="dark" cx=".33" cy=".25" r=".72"><stop stop-color="#7f88a2"/><stop offset=".52" stop-color="#292d41"/><stop offset="1" stop-color="#080a19"/></radialGradient>
+    <radialGradient id="light" cx=".33" cy=".25" r=".72"><stop stop-color="white"/><stop offset=".55" stop-color="#f4f4ff"/><stop offset="1" stop-color="#abb3d7"/></radialGradient>
+    <pattern id="grid" width="72" height="72" patternUnits="userSpaceOnUse"><path d="M72 0H0V72" fill="none" stroke="#6c4126" stroke-width="4"/></pattern>
+    <circle id="piece" r="33" stroke="#1c1c42" stroke-opacity=".32" stroke-width="2"/>
+  </defs>
+  <rect width="640" height="320" fill="#252252"/>
+  <g transform="translate(316 -40) rotate(14 160 160)">
+    <rect x="-30" y="-80" width="490" height="530" rx="30" fill="url(#wood)"/>
+    <rect width="480" height="460" fill="url(#grid)"/>
+    <g fill="url(#dark)"><use href="#piece" x="72" y="72"/><use href="#piece" x="144" y="72"/><use href="#piece" x="216" y="144"/><use href="#piece" x="288" y="216"/><use href="#piece" x="144" y="216"/></g>
+    <g fill="url(#light)"><use href="#piece" x="144" y="144"/><use href="#piece" x="72" y="144"/><use href="#piece" x="216" y="216"/><use href="#piece" x="216" y="288"/><use href="#piece" x="72" y="288"/></g>
+    <circle cx="216" cy="144" r="8" fill="#59e7ff"/>
+  </g>
+</svg>

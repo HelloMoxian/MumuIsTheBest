@@ -39,6 +39,7 @@ const TetrisGame = lazy(async () => {
   return { default: module.TetrisGame };
 });
 
+const BoardGame = lazy(() => import("./features/board-games/BoardGame"));
 const GomokuGame = lazy(async () => {
   const module = await import("./features/gomoku/GomokuGame");
   return { default: module.GomokuGame };
@@ -301,6 +302,9 @@ const SUBJECT_BOARDS: SubjectBoard[] = [
       { title: "跳海小孩", mark: "↗", description: "穿过丛林、大海和洞穴，药水变身，挑战八种岛屿首领", shape: "wide", href: "/games/sea-kid" },
       { title: "钻石方块", mark: "◆", description: "三颗一组，横竖斜连锁消除，五套皮肤自由变换", shape: "wide", href: "/games/diamond-blocks" },
       { title: "五子棋", mark: "●", description: "黑白轮流落子，先连成五子就获胜", shape: "wide", href: "/games/gomoku" },
+      { title: "象棋", mark: "帅", description: "红黑轮流走棋，保护自己的将帅", shape: "wide", href: "/games/xiangqi" },
+      { title: "围棋", mark: "○", description: "围地提子，随时查看黑白形势", shape: "wide", href: "/games/go" },
+      { title: "跳棋", mark: "☆", description: "三方接力连跳，把棋子送到对面", shape: "wide", href: "/games/chinese-checkers" },
       { title: "星页数独", mark: "▦", description: "用精美图案拼故事，六档推理挑战赢取知识币和能量币", shape: "wide", href: "/games/sudoku" },
       {
         title: "俄罗斯方块",
@@ -623,6 +627,7 @@ function gameCardStyle(href?: string) {
   if (href === "/games/star-tanks") return { "--game-card-image": "url(/images/star-tanks/card.webp)" } as React.CSSProperties;
   if (href === "/games/sea-kid") return { "--game-card-image": "url(/images/sea-kid/characters/hero-2-jump.png)" } as React.CSSProperties;
   if (href === "/games/diamond-blocks") return { "--game-card-image": "url(/images/diamond-blocks-card.svg)" } as React.CSSProperties;
+  if (href === "/games/go" || href === "/games/xiangqi" || href === "/games/chinese-checkers") return { "--game-card-image": `url(/images/${href.slice(7)}-card.svg)` } as React.CSSProperties;
   if (href === "/games/gomoku") return { "--game-card-image": "url(/images/gomoku-card.svg)" } as React.CSSProperties;
   const geographyPage = GEOGRAPHY_PAGES.find(page => href === `/nature/${page.id}`);
   if (geographyPage) {
@@ -826,7 +831,7 @@ function App() {
                     );
                     const className = `game-card ${game.shape ?? ""} ${game.comingSoon ? "is-coming" : ""} ${game.href ? "is-ready" : ""}`;
                     return gameHref ? (
-                      <a className={className} href={gameHref} key={game.title} style={gameCardStyle(game.href)} data-skip-startup-greeting={game.href === "/games/star-tanks" || game.href === "/games/workout" || game.href === "/fat-burn/index.html" || game.href === "/nature/stargazing" ? true : undefined}>{content}</a>
+                      <a className={className} href={gameHref} key={game.title} style={gameCardStyle(game.href)} data-skip-startup-greeting={["/games/go", "/games/xiangqi", "/games/chinese-checkers"].includes(game.href ?? "") || game.href === "/games/star-tanks" || game.href === "/games/workout" || game.href === "/fat-burn/index.html" || game.href === "/nature/stargazing" ? true : undefined}>{content}</a>
                     ) : (
                       <article className={className} key={game.title} style={gameCardStyle(game.href)}>{content}</article>
                     );
@@ -1185,6 +1190,15 @@ function CurrentPage() {
   }
   if (window.location.pathname === "/games/tetris") {
     return <Suspense fallback={<ChemistryLoading label="水晶俄罗斯方块" />}><TetrisGame /></Suspense>;
+  }
+  if (window.location.pathname === "/games/xiangqi") {
+    return <Suspense fallback={<ChemistryLoading label="象棋" />}><BoardGame key="xiangqi" game="xiangqi" /></Suspense>;
+  }
+  if (window.location.pathname === "/games/go") {
+    return <Suspense fallback={<ChemistryLoading label="围棋" />}><BoardGame key="go" game="go" /></Suspense>;
+  }
+  if (window.location.pathname === "/games/chinese-checkers") {
+    return <Suspense fallback={<ChemistryLoading label="跳棋" />}><BoardGame key="chinese-checkers" game="chinese-checkers" /></Suspense>;
   }
   if (window.location.pathname === "/games/gomoku") {
     return <Suspense fallback={<ChemistryLoading label="五子棋" />}><GomokuGame /></Suspense>;

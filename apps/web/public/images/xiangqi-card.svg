@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <defs>
+    <radialGradient id="sand" cx=".37" cy=".28" r=".78"><stop stop-color="#fff7cc"/><stop offset=".8" stop-color="#ffe1a2"/><stop offset="1" stop-color="#d7884c"/></radialGradient>
+    <g id="stone"><circle cy="7" r="71" fill="#8f512c"/><circle r="71" fill="url(#sand)"/><circle r="60" stroke="currentColor" fill="none" stroke-width="4"/></g>
+  </defs>
+  <rect width="640" height="320" fill="#252252"/>
+  <g transform="translate(453 130) rotate(-14)" text-anchor="middle" font-size="86" font-weight="900" font-family="STKaiti,KaiTi,serif">
+    <path d="M-110 -200V300M0 -200V300M110 -200V300M220 -200V300M-220 -110H290M-220 0H290M-220 110H290M-220 220H290M-110 -110L110 110M110 -110L-110 110" stroke="#8d73ff" opacity=".68" stroke-width="4"/>
+    <g transform="translate(96 -12) rotate(23)" color="#27233b"><use href="#stone"/><text y="30" fill="currentColor">将</text></g>
+    <g transform="translate(-27 63)" color="#b62329"><use href="#stone"/><text y="30" fill="currentColor">帅</text></g>
+  </g>
+</svg>
